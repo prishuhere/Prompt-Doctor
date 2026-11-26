@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PromptDoctor — AI Prompt Grader, Optimizer &amp; Humanizer</title>
+    <meta
+      name="description"
+      content="Grade, optimize, and humanize AI prompts with 5-axis diagnostic scoring, flaw detection, three tailored rewrites, and natural cliché-free rewriting."
+    />
+    <meta
+      property="og:title"
+      content="PromptDoctor — AI Prompt Grader, Optimizer &amp; Humanizer"
+    />
+    <meta
+      property="og:description"
+      content="Grade, optimize, and humanize AI prompts with 5-axis diagnostic scoring, flaw detection, three tailored rewrites, and natural cliché-free rewriting."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body id="top">
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="#top" class="brand-wordmark">PromptDoctor</a>
+
+        <nav class="primary-nav" aria-label="Primary navigation">
+          <a href="#workspace-section" class="nav-link">Workspace</a>
+          <a href="#diagnostics-section" class="nav-link">Diagnostics</a>
+          <a href="#rewrites-section" class="nav-link">Rewrites</a>
+          <a href="#history-section" class="nav-link">History</a>
+        </nav>
+
+        <div class="header-action">
+          <button
+            type="button"
+            id="header-analyze-btn"
+            class="btn btn-primary btn-header"
+          >
+            Analyze Prompt
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" class="page-main">
+      <section class="api-key-bar" aria-label="Optional API Key configuration">
+        <details id="api-key-details" class="api-key-details">
+          <summary class="api-key-summary">
+            <span class="api-key-summary-title">API Key (Optional)</span>
+            <span id="api-key-status" class="api-key-status" aria-live="polite">
+              Checking server key configuration...
+            </span>
+          </summary>
+
+          <div class="api-key-panel">
+            <div class="api-key-field-group">
+              <label for="api-key-input" class="field-label">
+                Gemini API Key (saved only in sessionStorage for this tab)
+              </label>
+              <div class="api-key-input-row">
+                <input
+                  type="password"
+                  id="api-key-input"
+                  class="text-input mono-input"
+                  placeholder="Paste your Gemini API key (optional if server .env is configured)"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <button
+                  type="button"
+                  id="toggle-key-visibility-btn"
+                  class="btn btn-ghost"
+                  aria-pressed="false"
+                >
+                  Show
+                </button>
+                <button
+                  type="button"
+                  id="clear-key-btn"
+                  class="btn btn-ghost"
+                >
+                  Clear
+                </button>
+              </div>
+              <p class="field-hint">
+                Sent via the <code>x-gemini-api-key</code> request header and cleared automatically when this browser tab closes. Leave blank to use the server <code>.env</code> key.
+              </p>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section class="hero-strip" aria-labelledby="hero-heading">
+        <p class="hero-team">Built by The Architects</p>
+        <h1 id="hero-heading" class="hero-title">
+          Grade, optimize, and humanize your AI prompts.
+        </h1>
+        <p class="hero-subtitle">
+          Evaluate clarity, role, context, formatting, and safety in one pass—then switch between Production, Concise, and Chain-of-Thought rewrites or strip robotic AI clichés.
+        </p>
+      </section>
+
+      <div class="studio-grid">
+        <section
+          id="workspace-section"
+          class="panel"
+          aria-labelledby="workspace-heading"
+        >
+          <div class="panel-header">
+            <h2 id="workspace-heading" class="panel-title">Prompt Editor</h2>
+            <span class="panel-meta">5–3,000 characters</span>
+          </div>
+
+          <div class="presets-block">
+            <span class="field-label" id="presets-label">Demo Presets</span>
+            <div
+              class="preset-chips"
+              role="group"
+              aria-labelledby="presets-label"
+            >
+              <button
+                type="button"
+                class="preset-chip"
+                data-preset="vagueBlog"
+              >
+                Vague Blog Post
+              </button>
+              <button
+                type="button"
+                class="preset-chip"
+                data-preset="codeReview"
+              >
+                Code Review Agent
+              </button>
+              <button
+                type="button"
+                class="preset-chip"
+                data-preset="roboticSupport"
+              >
+                Robotic Support Reply
+              </button>
+              <button
+                type="button"
+                class="preset-chip"
+                data-preset="sqlIncident"
+              >
+                SQL Incident Analyst
+              </button>
+            </div>
+          </div>
+
+          <div class="editor-block">
+            <div class="label-row">
+              <label for="prompt-input" class="field-label">
+                Prompt or Draft Text
+              </label>
+              <div
+                id="live-counters"
+                class="live-counters"
+                aria-live="polite"
+              >
+                <span id="char-count" class="tabular">0 / 3,000 chars</span>
+                <span class="meta-sep" aria-hidden="true">&middot;</span>
+                <span id="token-count" class="tabular">~0 tokens</span>
+              </div>
+            </div>
+
+            <textarea
+              id="prompt-input"
+              class="prompt-textarea"
+              rows="11"
+              maxlength="3000"
+              placeholder="Paste a prompt to grade and optimize, or draft text to humanize..."
+              aria-describedby="prompt-helper live-counters"
+            ></textarea>
+
+            <p id="prompt-helper" class="field-hint">
+              Shortcut: press Ctrl+Enter (or Cmd+Enter) to run diagnostics.
+            </p>
+          </div>
+
+          <div class="action-bar">
+            <button
+              type="button"
+              id="analyze-btn"
+              class="btn btn-primary"
+            >
+              Analyze &amp; Optimize
+            </button>
+            <button
+              type="button"
+              id="humanize-draft-btn"
+              class="btn btn-secondary"
+            >
+              Humanize Text
+            </button>
+            <button
+              type="button"
+              id="paste-prompt-btn"
+              class="btn btn-secondary"
+            >
+              Paste
+            </button>
+            <button
+              type="button"
+              id="clear-prompt-btn"
+              class="btn btn-ghost"
+            >
+              Clear
+            </button>
+          </div>
+
+          <div
+            id="feedback-region"
+            class="feedback-region"
+            role="status"
+            aria-live="polite"
+            hidden
+          ></div>
+        </section>
+
+        <section
+          id="diagnostics-section"
+          class="panel"
+          aria-labelledby="diagnostics-heading"
+        >
+          <div class="panel-header">
+            <h2 id="diagnostics-heading" class="panel-title">
+              Diagnostic Scorecard
+            </h2>
+            <span id="diagnostics-model-meta" class="panel-meta">
+              5-axis rubric
+            </span>
+          </div>
+
+          <div id="diagnostics-empty" class="empty-state">
+            <p class="empty-title">No diagnostic report yet</p>
+            <p class="empty-copy">
+              Paste a prompt on the left or pick a demo preset to score Clarity, Role, Context, Formatting, and Safety—and identify ambiguity risks before deployment.
+            </p>
+            <button
+              type="button"
+              id="load-first-preset-btn"
+              class="btn btn-secondary"
+            >
+              Load Sample Prompt
+            </button>
+          </div>
+
+          <div
+            id="diagnostics-loading"
+            class="loading-skeleton"
+            aria-busy="true"
+            aria-label="Analyzing prompt"
+            hidden
+          >
+            <div class="skeleton-summary-row">
+              <div class="skeleton-block skeleton-tall"></div>
+              <div class="skeleton-block skeleton-tall"></div>
+              <div class="skeleton-block skeleton-tall"></div>
+            </div>
+            <div class="skeleton-bars">
+              <div class="skeleton-block skeleton-line"></div>
+              <div class="skeleton-block skeleton-line"></div>
+              <div class="skeleton-block skeleton-line"></div>
+              <div class="skeleton-block skeleton-line"></div>
+              <div class="skeleton-block skeleton-line"></div>
+            </div>
+            <div class="skeleton-block skeleton-paragraph"></div>
+          </div>
+
+          <div id="diagnostics-results" class="diagnostics-results" hidden>
+            <div class="summary-metrics">
+              <div class="metric-cell">
+                <span class="metric-label">Overall Score</span>
+                <div class="metric-value-row">
+                  <span id="overall-score-value" class="metric-number tabular">
+                    0
+                  </span>
+                  <span class="metric-denominator tabular">/ 100</span>
+                </div>
+              </div>
+
+              <div class="metric-cell">
+                <span class="metric-label">Grade</span>
+                <span id="grade-value" class="metric-grade tabular">—</span>
+              </div>
+
+              <div class="metric-cell">
+                <span class="metric-label">Ambiguity Risk</span>
+                <span id="risk-value" class="metric-risk">—</span>
+              </div>
+            </div>
+
+            <div class="subscores-block" aria-labelledby="subscores-heading">
+              <h3 id="subscores-heading" class="subsection-title">
+                Dimension Breakdown
+              </h3>
+              <div id="score-bars-container" class="score-bars-list"></div>
+            </div>
+
+            <div class="flaws-block" aria-labelledby="flaws-heading">
+              <h3 id="flaws-heading" class="subsection-title">
+                Detected Flaws
+              </h3>
+              <ol id="flaws-list" class="flaws-list"></ol>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section
+        id="rewrites-section"
+        class="panel panel-full"
+        aria-labelledby="rewrites-heading"
+      >
+        <div class="rewrites-header">
+          <div>
+            <h2 id="rewrites-heading" class="panel-title">
+              Optimized Rewrites
+            </h2>
+            <p id="rewrite-strategy-desc" class="panel-meta">
+              Three tailored prompt strategies generated from your diagnostic audit.
+            </p>
+          </div>
+
+          <div
+            class="tab-list"
+            role="tablist"
+            aria-label="Prompt rewrite strategies"
+          >
+            <button
+              type="button"
+              role="tab"
+              id="tab-production"
+              class="tab-btn"
+              aria-selected="true"
+              aria-controls="rewrite-tabpanel"
+              data-strategy="production"
+            >
+              Production
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-concise"
+              class="tab-btn"
+              aria-selected="false"
+              aria-controls="rewrite-tabpanel"
+              tabindex="-1"
+              data-strategy="concise"
+            >
+              Concise
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-chainOfThought"
+              class="tab-btn"
+              aria-selected="false"
+              aria-controls="rewrite-tabpanel"
+              tabindex="-1"
+              data-strategy="chainOfThought"
+            >
+              Chain of Thought
+            </button>
+          </div>
+        </div>
+
+        <div id="rewrites-empty" class="empty-state empty-state-compact">
+          <p class="empty-copy">
+            Run an analysis above to generate Production, Concise, and Chain-of-Thought prompt rewrites with one-click Copy and Humanize controls.
+          </p>
+        </div>
+
+        <div
+          id="rewrite-tabpanel"
+          role="tabpanel"
+          aria-labelledby="tab-production"
+          class="rewrite-tabpanel"
+          hidden
+        >
+          <div class="rewrite-toolbar">
+            <div id="rewrite-metrics" class="rewrite-metrics tabular"></div>
+            <div class="rewrite-actions">
+              <button
+                type="button"
+                id="copy-rewrite-btn"
+                class="btn btn-secondary"
+              >
+                Copy
+              </button>
+              <button
+                type="button"
+                id="humanize-rewrite-btn"
+                class="btn btn-primary"
+              >
+                Humanize
+              </button>
+              <button
+                type="button"
+                id="use-rewrite-btn"
+                class="btn btn-ghost"
+              >
+                Load in Editor
+              </button>
+            </div>
+          </div>
+
+          <pre id="rewrite-output" class="prompt-output" tabindex="0"></pre>
+
+          <div
+            id="placeholders-panel"
+            class="placeholders-panel"
+            aria-labelledby="placeholders-heading"
+            hidden
+          >
+            <div class="placeholders-header">
+              <div>
+                <h3 id="placeholders-heading" class="subsection-title">
+                  Fill In Your Details
+                </h3>
+                <p id="placeholders-meta" class="panel-meta">
+                  Replace the highlighted ( ) spaces below to personalize this prompt before copying.
+                </p>
+              </div>
+              <button
+                type="button"
+                id="reset-placeholders-btn"
+                class="btn btn-ghost"
+              >
+                Reset Blanks
+              </button>
+            </div>
+            <div id="placeholders-grid" class="placeholders-grid"></div>
+          </div>
+
+          <div
+            id="rewrite-tips-block"
+            class="rewrite-tips-block"
+            aria-labelledby="rewrite-tips-heading"
+            hidden
+          >
+            <h3 id="rewrite-tips-heading" class="subsection-title">
+              Improvement Tips
+            </h3>
+            <ul id="rewrite-tips-list" class="tips-list"></ul>
+          </div>
+        </div>
+
+        <div
+          id="humanized-panel"
+          class="humanized-panel"
+          aria-labelledby="humanized-heading"
+          hidden
+        >
+          <div class="humanized-header">
+            <div>
+              <h3 id="humanized-heading" class="subsection-title">
+                Humanized Output
+              </h3>
+              <p id="humanized-meta" class="panel-meta">
+                Natural phrasing &middot; robotic AI clichés removed
+              </p>
+            </div>
+            <div class="rewrite-actions">
+              <button
+                type="button"
+                id="copy-humanized-btn"
+                class="btn btn-secondary"
+              >
+                Copy Humanized
+              </button>
+              <button
+                type="button"
+                id="use-humanized-btn"
+                class="btn btn-ghost"
+              >
+                Use in Editor
+              </button>
+              <button
+                type="button"
+                id="dismiss-humanized-btn"
+                class="btn btn-ghost"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+
+          <pre id="humanized-output" class="prompt-output" tabindex="0"></pre>
+        </div>
+      </section>
+
+      <section
+        id="history-section"
+        class="panel panel-full"
+        aria-labelledby="history-heading"
+      >
+        <div class="panel-header">
+          <div class="history-title-group">
+            <h2 id="history-heading" class="panel-title">Analysis History</h2>
+            <span id="history-count" class="panel-meta tabular">0 saved</span>
+          </div>
+          <button
+            type="button"
+            id="clear-history-btn"
+            class="btn btn-ghost"
+            disabled
+          >
+            Clear History
+          </button>
+        </div>
+
+        <div id="history-empty" class="empty-state empty-state-compact">
+          <p class="empty-copy">
+            Completed analyses are stored locally in your browser so you can revisit scores, flaws, and rewrites at any time.
+          </p>
+        </div>
+
+        <ul id="history-list" class="history-list" hidden></ul>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <span>PromptDoctor by The Architects &middot; AI Prompt Grader, Optimizer &amp; Humanizer</span>
+        <span>Server-side Gemini proxy &middot; Local browser history</span>
+      </div>
+    </footer>
+
+    <div
+      id="sr-announcer"
+      class="sr-only"
+      aria-live="polite"
+      aria-atomic="true"
+    ></div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "PromptDoctor — AI Prompt Grader, Optimizer & Humanizer",
+  "description": "Grade, optimize, and humanize AI prompts with structured scoring, flaw diagnostics, three tailored rewrite strategies, and natural cliché-free rewriting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
