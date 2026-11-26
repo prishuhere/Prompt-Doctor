@@ -47,8 +47,7 @@ PromptDoctor is built directly around the core engineering principles of **Promp
 
 ## Security
 
-- **Server-Side SDK Execution:** `@google/genai` runs strictly on the Node.js backend. Server keys from `.env` are never sent to or bundled in the browser.
-- **Session-Scoped Optional Key Override:** Users can optionally supply a Gemini key via the collapsible **API Key (Optional)** panel. It is stored exclusively in `sessionStorage` (cleared when the tab closes), forwarded via the `x-gemini-api-key` header, validated for control characters, and never logged or echoed.
+- **Server-Side SDK Execution:** `@google/genai` runs strictly on the Node.js backend. API keys from `.env` (or Settings > Secrets) are never sent to or managed in the browser.
 - **XSS Prevention:** All dynamic model output, flaw items, rewrites, humanized text, and history previews are rendered exclusively via `textContent` and `document.createElement`—zero `innerHTML`, `outerHTML`, or `document.write` sinks.
 - **Prompt Injection Framing:** User inputs are isolated inside explicit XML delimiters (`<user_prompt>` / `<source_text>`) with system instructions treating delimited text strictly as untrusted data.
 - **Input & Payload Guardrails:** Enforces 5–3,000 character validation, `32kb` JSON payload limits, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and Content Security Policy headers.
@@ -75,7 +74,6 @@ PromptDoctor is built directly around the core engineering principles of **Promp
    cp .env.example .env
    # Edit .env and set GEMINI_API_KEY=your_actual_key
    ```
-   *(Alternatively, leave `.env` unset and paste a session-only key into the collapsible **API Key (Optional)** panel in the UI.)*
 
 3. **Start the server**
    ```bash

@@ -23,6 +23,7 @@
       href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <link rel="icon" href="/favicon.ico" />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body id="top">
@@ -52,53 +53,6 @@
     </header>
 
     <main id="main-content" class="page-main">
-      <section class="api-key-bar" aria-label="Optional API Key configuration">
-        <details id="api-key-details" class="api-key-details">
-          <summary class="api-key-summary">
-            <span class="api-key-summary-title">API Key (Optional)</span>
-            <span id="api-key-status" class="api-key-status" aria-live="polite">
-              Checking server key configuration...
-            </span>
-          </summary>
-
-          <div class="api-key-panel">
-            <div class="api-key-field-group">
-              <label for="api-key-input" class="field-label">
-                Gemini API Key (saved only in sessionStorage for this tab)
-              </label>
-              <div class="api-key-input-row">
-                <input
-                  type="password"
-                  id="api-key-input"
-                  class="text-input mono-input"
-                  placeholder="Paste your Gemini API key (optional if server .env is configured)"
-                  autocomplete="off"
-                  spellcheck="false"
-                />
-                <button
-                  type="button"
-                  id="toggle-key-visibility-btn"
-                  class="btn btn-ghost"
-                  aria-pressed="false"
-                >
-                  Show
-                </button>
-                <button
-                  type="button"
-                  id="clear-key-btn"
-                  class="btn btn-ghost"
-                >
-                  Clear
-                </button>
-              </div>
-              <p class="field-hint">
-                Sent via the <code>x-gemini-api-key</code> request header and cleared automatically when this browser tab closes. Leave blank to use the server <code>.env</code> key.
-              </p>
-            </div>
-          </div>
-        </details>
-      </section>
-
       <section class="hero-strip" aria-labelledby="hero-heading">
         <p class="hero-team">Built by The Architects</p>
         <h1 id="hero-heading" class="hero-title">

@@ -316,7 +316,8 @@ test("GET / serves accessible public/index.html and public/app.js avoids unsafe 
     assert.ok(html.includes("<section"));
     assert.ok(html.includes("<label"));
     assert.ok(html.includes('aria-live="polite"'));
-    assert.ok(html.includes("API Key (Optional)"));
+    assert.equal(html.includes("API Key (Optional)"), false);
+    assert.equal(html.includes('id="api-key-input"'), false);
     assert.ok(html.includes("The Architects"));
     assert.ok(html.includes('id="paste-prompt-btn"'));
     assert.equal(html.includes('id="export-md-btn"'), false);

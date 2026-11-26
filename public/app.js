@@ -1,4 +1,3 @@
-const SESSION_KEY_STORAGE = "promptdoctor_gemini_api_key";
 const HISTORY_STORAGE_KEY = "promptdoctor_history_v1";
 const MAX_HISTORY_ITEMS = 20;
 const MIN_CHARS = 5;
@@ -38,7 +37,6 @@ const STRATEGY_DESCRIPTIONS = {
 };
 
 const state = {
-  serverKeyConfigured: false,
   activeStrategy: "production",
   currentPrompt: "",
   currentAnalysis: null,
@@ -54,11 +52,6 @@ const state = {
 };
 
 const els = {
-  apiKeyDetails: document.getElementById("api-key-details"),
-  apiKeyInput: document.getElementById("api-key-input"),
-  apiKeyStatus: document.getElementById("api-key-status"),
-  toggleKeyVisibilityBtn: document.getElementById("toggle-key-visibility-btn"),
-  clearKeyBtn: document.getElementById("clear-key-btn"),
   headerAnalyzeBtn: document.getElementById("header-analyze-btn"),
 
   presetButtons: Array.from(document.querySelectorAll(".preset-chip")),
@@ -167,48 +160,8 @@ function clearFeedback() {
   els.feedbackRegion.classList.remove("is-error", "is-success");
 }
 
-function getSessionApiKey() {
-  try {
-    return (window.sessionStorage.getItem(SESSION_KEY_STORAGE) || "").trim();
-  } catch {
-    return "";
-  }
-}
-
-function setSessionApiKey(value) {
-  const cleaned = value.trim();
-  try {
-    if (cleaned) {
-      window.sessionStorage.setItem(SESSION_KEY_STORAGE, cleaned);
-    } else {
-      window.sessionStorage.removeItem(SESSION_KEY_STORAGE);
-    }
-  } catch {
-    // Ignore storage quota errors in restricted frames
-  }
-  updateApiKeyStatus();
-}
-
-function updateApiKeyStatus() {
-  const sessionKey = getSessionApiKey();
-  if (sessionKey) {
-    els.apiKeyStatus.textContent = "Using session key";
-    return;
-  }
-  if (state.serverKeyConfigured) {
-    els.apiKeyStatus.textContent = "Using server .env key";
-    return;
-  }
-  els.apiKeyStatus.textContent = "Optional override (or configure server .env)";
-}
-
 function buildRequestHeaders() {
-  const headers = { "Content-Type": "application/json" };
-  const sessionKey = getSessionApiKey();
-  if (sessionKey) {
-    headers["x-gemini-api-key"] = sessionKey;
-  }
-  return headers;
+  return { "Content-Type": "application/json" };
 }
 
 function updateLiveCounters() {
@@ -774,9 +727,6 @@ async function handleAnalyze() {
 
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      if (response.status === 401 && els.apiKeyDetails) {
-        els.apiKeyDetails.open = true;
-      }
       throw new Error(data.error || `Analysis failed (HTTP ${response.status}).`);
     }
 
@@ -827,9 +777,6 @@ async function handleHumanize(text, sourceLabel, mode) {
 
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      if (response.status === 401 && els.apiKeyDetails) {
-        els.apiKeyDetails.open = true;
-      }
       throw new Error(data.error || `Humanize request failed (HTTP ${response.status}).`);
     }
 
@@ -866,36 +813,15 @@ async function checkServerHealth() {
     const res = await fetch("/api/health");
     if (!res.ok) return;
     const data = await res.json();
-    state.serverKeyConfigured = Boolean(data.serverKeyConfigured);
     if (typeof data.model === "string" && data.model) {
       els.diagnosticsModelMeta.textContent = `5-axis rubric · ${data.model}`;
     }
   } catch {
-    // Keep default status if health endpoint is unreachable
-  } finally {
-    updateApiKeyStatus();
+    // Keep default label if health endpoint is unreachable
   }
 }
 
 function wireEvents() {
-  els.apiKeyInput.value = getSessionApiKey();
-  els.apiKeyInput.addEventListener("input", () => {
-    setSessionApiKey(els.apiKeyInput.value);
-  });
-
-  els.toggleKeyVisibilityBtn.addEventListener("click", () => {
-    const isPassword = els.apiKeyInput.type === "password";
-    els.apiKeyInput.type = isPassword ? "text" : "password";
-    els.toggleKeyVisibilityBtn.textContent = isPassword ? "Hide" : "Show";
-    els.toggleKeyVisibilityBtn.setAttribute("aria-pressed", String(isPassword));
-  });
-
-  els.clearKeyBtn.addEventListener("click", () => {
-    els.apiKeyInput.value = "";
-    setSessionApiKey("");
-    announce("Session API key cleared.");
-  });
-
   for (const btn of els.presetButtons) {
     btn.setAttribute("aria-pressed", "false");
     btn.addEventListener("click", () => {
