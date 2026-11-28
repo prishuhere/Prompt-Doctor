@@ -45,13 +45,21 @@ if (!ggBin) {
 const mode = process.argv[2] || "gateway";
 const port = process.env.GRAFT_PORT || "8088";
 const httpPort = process.env.GRAFT_HTTP_PORT || "8089";
+const gatewayName = (process.env.GRAFT_GATEWAY_NAME || "promptdoctor-gateway").trim();
 const rawKey = (process.env.GC_PROJECT_KEY || "").trim();
 const hasRealKey =
   rawKey.length > 20 &&
   !rawKey.includes("your_graftcode_project_key_here") &&
   rawKey.includes(":");
 
-const args = ["--runtime", "nodejs", "--modules", MODULE_PKG];
+const args = [
+  "--runtime",
+  "nodejs",
+  "--modules",
+  MODULE_PKG,
+  "--gatewayName",
+  gatewayName,
+];
 
 if (hasRealKey) {
   args.push("--projectKey", rawKey);

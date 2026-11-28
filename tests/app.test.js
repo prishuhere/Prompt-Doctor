@@ -499,9 +499,10 @@ test("withTimeout rejects with ETIMEDOUT when a promise exceeds the deadline", a
 
 test("GET /api/health returns model status without ever leaking API key material", async () => {
   const secretKey = "AIzaSySuperSecretUnitTestKey999";
+  const secretGcKey = "Prompt-Doctor:eyJhbGciOiJSUzI1NiJ9.unit-test-secret-payload";
   const instance = await startTestServer({
     geminiService: createStubGeminiService(),
-    env: { GEMINI_API_KEY: secretKey },
+    env: { GEMINI_API_KEY: secretKey, GC_PROJECT_KEY: secretGcKey },
   });
 
   try {
@@ -509,10 +510,12 @@ test("GET /api/health returns model status without ever leaking API key material
     assert.equal(res.status, 200);
     const bodyText = await res.text();
     assert.equal(bodyText.includes(secretKey), false);
+    assert.equal(bodyText.includes(secretGcKey), false);
     const data = JSON.parse(bodyText);
     assert.equal(data.status, "ok");
     assert.equal(data.model, MODEL_NAME);
     assert.equal(data.serverKeyConfigured, true);
+    assert.equal(data.graftcodeConfigured, true);
   } finally {
     await instance.close();
   }
