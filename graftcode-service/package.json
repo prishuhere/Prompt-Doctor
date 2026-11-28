@@ -1,0 +1,6 @@
+{
+  "name": "promptdoctor-service",
+  "version": "1.0.0",
+  "description": "PromptDoctor Graftcode service exposing AI Prompt Grader, Battle, Humanizer, Image-to-Prompt, and AI Signal Detector methods natively via Graftcode Gateway and MCP.",
+  "main": "index.js"
+}

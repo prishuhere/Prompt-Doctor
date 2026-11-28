@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "test": "node --test tests/app.test.js",
     "clean": "rm -rf dist",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "graft:generate": "node scripts/graftcode.mjs graftOnly",
+    "graft:gateway": "node scripts/graftcode.mjs gateway"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
