@@ -1,40 +1,40 @@
-const HISTORY_STORAGE_KEY = "promptdoctor_history_v1";
-const MAX_HISTORY_ITEMS = 20;
-const MIN_CHARS = 5;
-const MAX_CHARS = 3000;
-
-const DEMO_PRESETS = {
-  vagueBlog: {
-    label: "Vague Blog Post",
-    text: "Write a blog post about AI in healthcare. Make it really good and engaging.",
-  },
-  codeReview: {
-    label: "Code Review Agent",
-    text: "Look at my JavaScript code and tell me if there are any bugs or ways to make it faster and cleaner.",
-  },
-  roboticSupport: {
-    label: "Robotic Support Reply",
-    text: "In today's fast-paced digital landscape, it is crucial to delve into the rich tapestry of your billing inquiry. Furthermore, we want to leverage our robust solutions to ensure a seamless resolution for your account.",
-  },
-  sqlIncident: {
-    label: "SQL Incident Analyst",
-    text: "You are a senior PostgreSQL SRE. Given a slow query plan and table schema, diagnose the primary bottleneck, propose index changes with trade-offs, and return a Markdown summary with SQL blocks. If data is missing, state assumptions clearly instead of guessing.",
-  },
-};
-
-const SUBSCORE_META = [
-  { key: "clarity", label: "Clarity" },
-  { key: "role", label: "Role" },
-  { key: "context", label: "Context" },
-  { key: "formatting", label: "Formatting" },
-  { key: "safety", label: "Safety" },
-];
-
-const STRATEGY_DESCRIPTIONS = {
-  production: "Production — explicit role, context, constraints, output format, and safety guardrails.",
-  concise: "Concise — stripped of fluff for high-signal, low-token execution.",
-  chainOfThought: "Chain of Thought — guides the model through structured step-by-step verification.",
-};
+import {
+  BREAKDOWN_LABELS,
+  DEMO_PRESETS,
+  HISTORY_STORAGE_KEY,
+  MAX_CHARS,
+  MAX_HISTORY_ITEMS,
+  MIN_CHARS,
+  PLACEHOLDER_REGEX,
+  SAMPLE_BATTLE,
+  SAMPLE_HUMAN_TEXT,
+  SAMPLE_ROBOTIC_TEXT,
+  STRATEGY_DESCRIPTIONS,
+  SUBSCORE_META,
+} from "./js/constants.js";
+import {
+  clearRegionFeedback,
+  copyToClipboard,
+  countUp,
+  countWords,
+  displayGrade,
+  estimateTokens,
+  extractUniquePlaceholders,
+  formatFileSize,
+  formatTimestamp,
+  getRiskTone,
+  getScoreTone,
+  getVerdictTone,
+  pasteIntoTextarea,
+  readImageFile,
+  renderTextWithParenthesesHighlights,
+  replayAnimation,
+  scrollToSection,
+  showRegionFeedback,
+  wireDropzone,
+  wireTablistKeyboard,
+} from "./js/utils.js";
+import { initVisualEffects } from "./js/effects.js";
 
 const state = {
   activeStrategy: "production",
@@ -45,30 +45,43 @@ const state = {
     concise: {},
     chainOfThought: {},
   },
-  currentHumanized: "",
-  currentHumanizedSource: "",
+  graderBusy: false,
+
+  battleBusy: false,
+  battleResult: null,
+
+  humanizerBusy: false,
+  humanizerResult: null,
+
+  visionBusy: false,
+  visionMode: "detailed",
+  visionImage: null,
+  visionResult: null,
+
+  detectorMode: "text",
+  detectorBusy: false,
+  detectorImage: null,
+
   history: [],
-  busy: false,
 };
 
 const els = {
-  headerAnalyzeBtn: document.getElementById("header-analyze-btn"),
+  jumpButtons: Array.from(document.querySelectorAll("[data-jump-target]")),
 
+  // Section 01: Grader
   presetButtons: Array.from(document.querySelectorAll(".preset-chip")),
   loadFirstPresetBtn: document.getElementById("load-first-preset-btn"),
-
   promptInput: document.getElementById("prompt-input"),
+  editorBlock: document.getElementById("editor-block"),
+  scanStatus: document.getElementById("scan-status"),
   liveCounters: document.getElementById("live-counters"),
   charCount: document.getElementById("char-count"),
   tokenCount: document.getElementById("token-count"),
-
   analyzeBtn: document.getElementById("analyze-btn"),
-  humanizeDraftBtn: document.getElementById("humanize-draft-btn"),
   pastePromptBtn: document.getElementById("paste-prompt-btn"),
   clearPromptBtn: document.getElementById("clear-prompt-btn"),
   feedbackRegion: document.getElementById("feedback-region"),
 
-  diagnosticsSection: document.getElementById("diagnostics-section"),
   diagnosticsEmpty: document.getElementById("diagnostics-empty"),
   diagnosticsLoading: document.getElementById("diagnostics-loading"),
   diagnosticsResults: document.getElementById("diagnostics-results"),
@@ -79,7 +92,7 @@ const els = {
   scoreBarsContainer: document.getElementById("score-bars-container"),
   flawsList: document.getElementById("flaws-list"),
 
-  tabButtons: Array.from(document.querySelectorAll('[role="tab"]')),
+  rewriteTabButtons: Array.from(document.querySelectorAll(".rewrite-tab-btn")),
   rewriteStrategyDesc: document.getElementById("rewrite-strategy-desc"),
   rewritesEmpty: document.getElementById("rewrites-empty"),
   rewriteTabpanel: document.getElementById("rewrite-tabpanel"),
@@ -92,21 +105,131 @@ const els = {
   rewriteTipsBlock: document.getElementById("rewrite-tips-block"),
   rewriteTipsList: document.getElementById("rewrite-tips-list"),
   copyRewriteBtn: document.getElementById("copy-rewrite-btn"),
-  humanizeRewriteBtn: document.getElementById("humanize-rewrite-btn"),
+  battleRewriteBtn: document.getElementById("battle-rewrite-btn"),
+  sendToHumanizerBtn: document.getElementById("send-to-humanizer-btn"),
   useRewriteBtn: document.getElementById("use-rewrite-btn"),
 
-  humanizedPanel: document.getElementById("humanized-panel"),
-  humanizedMeta: document.getElementById("humanized-meta"),
+  // Section 02: Battle
+  battleSyncBtn: document.getElementById("battle-sync-btn"),
+  battleSampleBtn: document.getElementById("battle-sample-btn"),
+  battleOriginalInput: document.getElementById("battle-original-input"),
+  battleImprovedInput: document.getElementById("battle-improved-input"),
+  battleOriginalMeta: document.getElementById("battle-original-meta"),
+  battleImprovedMeta: document.getElementById("battle-improved-meta"),
+  runBattleBtn: document.getElementById("run-battle-btn"),
+  clearBattleBtn: document.getElementById("clear-battle-btn"),
+  battleFeedback: document.getElementById("battle-feedback"),
+  battleEmpty: document.getElementById("battle-empty"),
+  battleLoading: document.getElementById("battle-loading"),
+  battleResults: document.getElementById("battle-results"),
+  battleWinnerLabel: document.getElementById("battle-winner-label"),
+  battleHeadline: document.getElementById("battle-headline"),
+  battleImprovementsList: document.getElementById("battle-improvements-list"),
+  battleOriginalStats: document.getElementById("battle-original-stats"),
+  battleImprovedStats: document.getElementById("battle-improved-stats"),
+  battleOriginalOutput: document.getElementById("battle-original-output"),
+  battleImprovedOutput: document.getElementById("battle-improved-output"),
+  copyBattleOriginalBtn: document.getElementById("copy-battle-original-btn"),
+  copyBattleImprovedBtn: document.getElementById("copy-battle-improved-btn"),
+
+  // Section 03: Humanizer
+  humanizerInput: document.getElementById("humanizer-input"),
+  humanizerCharCount: document.getElementById("humanizer-char-count"),
+  humanizerTokenCount: document.getElementById("humanizer-token-count"),
+  humanizeRunBtn: document.getElementById("humanize-run-btn"),
+  humanizerPasteBtn: document.getElementById("humanizer-paste-btn"),
+  humanizerSampleBtn: document.getElementById("humanizer-sample-btn"),
+  humanizerClearBtn: document.getElementById("humanizer-clear-btn"),
+  humanizerFeedback: document.getElementById("humanizer-feedback"),
+  humanizerResultMeta: document.getElementById("humanizer-result-meta"),
+  humanizerEmpty: document.getElementById("humanizer-empty"),
+  humanizerLoading: document.getElementById("humanizer-loading"),
+  humanizerResults: document.getElementById("humanizer-results"),
+  humanizerBeforeNumbers: document.getElementById("humanizer-before-numbers"),
+  humanizerBeforeBar: document.getElementById("humanizer-before-bar"),
+  humanizerBeforeAi: document.getElementById("humanizer-before-ai"),
+  humanizerBeforeHuman: document.getElementById("humanizer-before-human"),
+  humanizerAfterNumbers: document.getElementById("humanizer-after-numbers"),
+  humanizerAfterBar: document.getElementById("humanizer-after-bar"),
+  humanizerAfterAi: document.getElementById("humanizer-after-ai"),
+  humanizerAfterHuman: document.getElementById("humanizer-after-human"),
+  humanizerDeltaNote: document.getElementById("humanizer-delta-note"),
+  humanizerClichesBlock: document.getElementById("humanizer-cliches-block"),
+  humanizerClichesText: document.getElementById("humanizer-cliches-text"),
   humanizedOutput: document.getElementById("humanized-output"),
   copyHumanizedBtn: document.getElementById("copy-humanized-btn"),
   useHumanizedBtn: document.getElementById("use-humanized-btn"),
-  dismissHumanizedBtn: document.getElementById("dismiss-humanized-btn"),
 
+  // Section 04: Vision
+  visionFileInput: document.getElementById("vision-file-input"),
+  visionDropzone: document.getElementById("vision-dropzone"),
+  visionDropzoneEmpty: document.getElementById("vision-dropzone-empty"),
+  visionPreviewWrap: document.getElementById("vision-preview-wrap"),
+  visionPreviewImg: document.getElementById("vision-preview-img"),
+  visionFileMeta: document.getElementById("vision-file-meta"),
+  visionRunBtn: document.getElementById("vision-run-btn"),
+  visionChooseBtn: document.getElementById("vision-choose-btn"),
+  visionClearBtn: document.getElementById("vision-clear-btn"),
+  visionFeedback: document.getElementById("vision-feedback"),
+  visionTabButtons: Array.from(document.querySelectorAll(".vision-tab-btn")),
+  visionEmpty: document.getElementById("vision-empty"),
+  visionLoading: document.getElementById("vision-loading"),
+  visionResults: document.getElementById("vision-tabpanel"),
+  visionModeNote: document.getElementById("vision-mode-note"),
+  visionOutput: document.getElementById("vision-output"),
+  copyVisionBtn: document.getElementById("copy-vision-btn"),
+  gradeVisionBtn: document.getElementById("grade-vision-btn"),
+  detectVisionBtn: document.getElementById("detect-vision-btn"),
+  visionBreakdownList: document.getElementById("vision-breakdown-list"),
+  visionTipsBlock: document.getElementById("vision-tips-block"),
+  visionTipsList: document.getElementById("vision-tips-list"),
+
+  // Section 05: Detector
+  detectorTabButtons: Array.from(document.querySelectorAll(".detector-tab-btn")),
+  detectorInputHeading: document.getElementById("detector-input-heading"),
+  detectorInputMeta: document.getElementById("detector-input-meta"),
+  detectorTextPane: document.getElementById("detector-text-pane"),
+  detectorImagePane: document.getElementById("detector-image-pane"),
+  detectorTextInput: document.getElementById("detector-text-input"),
+  detectorCharCount: document.getElementById("detector-char-count"),
+  detectorRunTextBtn: document.getElementById("detector-run-text-btn"),
+  detectorPasteBtn: document.getElementById("detector-paste-btn"),
+  detectorSampleAiBtn: document.getElementById("detector-sample-ai-btn"),
+  detectorSampleHumanBtn: document.getElementById("detector-sample-human-btn"),
+  detectorClearTextBtn: document.getElementById("detector-clear-text-btn"),
+  detectorFileInput: document.getElementById("detector-file-input"),
+  detectorDropzone: document.getElementById("detector-dropzone"),
+  detectorDropzoneEmpty: document.getElementById("detector-dropzone-empty"),
+  detectorPreviewWrap: document.getElementById("detector-preview-wrap"),
+  detectorPreviewImg: document.getElementById("detector-preview-img"),
+  detectorFileMeta: document.getElementById("detector-file-meta"),
+  detectorRunImageBtn: document.getElementById("detector-run-image-btn"),
+  detectorChooseImageBtn: document.getElementById("detector-choose-image-btn"),
+  detectorReuseVisionBtn: document.getElementById("detector-reuse-vision-btn"),
+  detectorClearImageBtn: document.getElementById("detector-clear-image-btn"),
+  detectorFeedback: document.getElementById("detector-feedback"),
+  detectorResultMode: document.getElementById("detector-result-mode"),
+  detectorEmpty: document.getElementById("detector-empty"),
+  detectorLoading: document.getElementById("detector-loading"),
+  detectorResults: document.getElementById("detector-results"),
+  detectorAiPercent: document.getElementById("detector-ai-percent"),
+  detectorHumanPercent: document.getElementById("detector-human-percent"),
+  detectorVerdict: document.getElementById("detector-verdict"),
+  detectorConfidence: document.getElementById("detector-confidence"),
+  detectorSplitLabel: document.getElementById("detector-split-label"),
+  detectorSplitBar: document.getElementById("detector-split-bar"),
+  detectorFillAi: document.getElementById("detector-fill-ai"),
+  detectorFillHuman: document.getElementById("detector-fill-human"),
+  detectorSummary: document.getElementById("detector-summary"),
+  detectorSignalsList: document.getElementById("detector-signals-list"),
+  detectorDisclaimer: document.getElementById("detector-disclaimer"),
+
+  // Section 06: History & Notifications
   historyCount: document.getElementById("history-count"),
   historyEmpty: document.getElementById("history-empty"),
   historyList: document.getElementById("history-list"),
   clearHistoryBtn: document.getElementById("clear-history-btn"),
-
+  toastRegion: document.getElementById("toast-region"),
   srAnnouncer: document.getElementById("sr-announcer"),
 };
 
@@ -117,78 +240,50 @@ function announce(message) {
   });
 }
 
-function estimateTokens(text) {
-  const trimmed = text.trim();
-  if (!trimmed) return 0;
-  const wordCount = trimmed.split(/\s+/).length;
-  const charEstimate = Math.ceil(trimmed.length / 4);
-  return Math.max(wordCount, charEstimate);
+function copyText(text, buttonEl, label, feedbackEl) {
+  return copyToClipboard(text, buttonEl, label, feedbackEl, {
+    announce,
+    toastRegion: els.toastRegion,
+  });
 }
 
-function countWords(text) {
-  const trimmed = text.trim();
-  if (!trimmed) return 0;
-  return trimmed.split(/\s+/).length;
-}
-
-function getScoreTone(score) {
-  if (score >= 80) return { textClass: "tone-good", fillClass: "fill-good", tier: "Strong" };
-  if (score >= 55) return { textClass: "tone-warn", fillClass: "fill-warn", tier: "Fair" };
-  return { textClass: "tone-bad", fillClass: "fill-bad", tier: "Needs work" };
-}
-
-function getRiskTone(risk) {
-  if (risk === "Low") return "tone-good";
-  if (risk === "High") return "tone-bad";
-  return "tone-warn";
-}
-
-function showFeedback(message, type = "info") {
-  els.feedbackRegion.hidden = false;
-  els.feedbackRegion.classList.remove("is-error", "is-success");
-  if (type === "error") {
-    els.feedbackRegion.classList.add("is-error");
-  } else if (type === "success") {
-    els.feedbackRegion.classList.add("is-success");
+async function postJson(endpoint, payload, fallbackLabel) {
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(
+      data.error || `${fallbackLabel} failed (HTTP ${response.status}).`
+    );
   }
-  els.feedbackRegion.textContent = message;
+  return data;
 }
 
-function clearFeedback() {
-  els.feedbackRegion.hidden = true;
-  els.feedbackRegion.textContent = "";
-  els.feedbackRegion.classList.remove("is-error", "is-success");
-}
+/* =========================================================
+   SECTION 01: Prompt Grader & Optimizer
+   ========================================================= */
 
-function buildRequestHeaders() {
-  return { "Content-Type": "application/json" };
-}
-
-function updateLiveCounters() {
+function updateGraderCounters() {
   const text = els.promptInput.value;
   const charLen = text.length;
-  const tokens = estimateTokens(text);
-
   els.charCount.textContent = `${charLen.toLocaleString()} / ${MAX_CHARS.toLocaleString()} chars`;
-  els.tokenCount.textContent = `~${tokens.toLocaleString()} tokens`;
-
-  if (charLen > MAX_CHARS) {
-    els.liveCounters.classList.add("over-limit");
-  } else {
-    els.liveCounters.classList.remove("over-limit");
-  }
+  els.tokenCount.textContent = `~${estimateTokens(text).toLocaleString()} tokens`;
+  els.liveCounters.classList.toggle("over-limit", charLen > MAX_CHARS);
 }
 
-function setBusy(isBusy, mode = "analyze") {
-  state.busy = isBusy;
+function setGraderBusy(isBusy) {
+  state.graderBusy = isBusy;
   els.analyzeBtn.disabled = isBusy;
-  if (els.headerAnalyzeBtn) els.headerAnalyzeBtn.disabled = isBusy;
-  els.humanizeDraftBtn.disabled = isBusy;
-  els.humanizeRewriteBtn.disabled = isBusy;
   els.pastePromptBtn.disabled = isBusy;
   els.clearPromptBtn.disabled = isBusy;
 
-  if (isBusy && mode === "analyze") {
+  els.editorBlock.classList.toggle("is-scanning", isBusy);
+  els.scanStatus.hidden = !isBusy;
+
+  if (isBusy) {
     els.analyzeBtn.textContent = "Analyzing...";
     els.diagnosticsEmpty.hidden = true;
     els.diagnosticsResults.hidden = true;
@@ -197,24 +292,12 @@ function setBusy(isBusy, mode = "analyze") {
     els.analyzeBtn.textContent = "Analyze & Optimize";
     els.diagnosticsLoading.hidden = true;
   }
-
-  if (isBusy && mode === "humanizeDraft") {
-    els.humanizeDraftBtn.textContent = "Humanizing...";
-  } else {
-    els.humanizeDraftBtn.textContent = "Humanize Text";
-  }
-
-  if (isBusy && mode === "humanizeRewrite") {
-    els.humanizeRewriteBtn.textContent = "Humanizing...";
-  } else {
-    els.humanizeRewriteBtn.textContent = "Humanize";
-  }
 }
 
 function renderScoreBars(subScores) {
   els.scoreBarsContainer.replaceChildren();
 
-  for (const item of SUBSCORE_META) {
+  for (const [barIndex, item] of SUBSCORE_META.entries()) {
     const score = Number(subScores?.[item.key] ?? 0);
     const tone = getScoreTone(score);
 
@@ -248,11 +331,15 @@ function renderScoreBars(subScores) {
     track.setAttribute("aria-valuemin", "0");
     track.setAttribute("aria-valuemax", "100");
     track.setAttribute("aria-valuenow", String(score));
-    track.setAttribute("aria-label", `${item.label} score: ${score} out of 100 (${tone.tier})`);
+    track.setAttribute(
+      "aria-label",
+      `${item.label} score: ${score} out of 100 (${tone.tier})`
+    );
 
     const fill = document.createElement("div");
     fill.className = `score-fill ${tone.fillClass}`;
     fill.style.width = `${score}%`;
+    fill.style.setProperty("--i", String(barIndex));
 
     track.appendChild(fill);
     row.append(meta, track);
@@ -260,38 +347,23 @@ function renderScoreBars(subScores) {
   }
 }
 
-function renderFlaws(flaws) {
-  els.flawsList.replaceChildren();
-
-  if (!Array.isArray(flaws) || flaws.length === 0) {
-    const li = document.createElement("li");
-    li.textContent = "No major structural flaws detected.";
-    els.flawsList.appendChild(li);
-    return;
-  }
-
-  for (const flaw of flaws) {
-    const li = document.createElement("li");
-    li.textContent = flaw;
-    els.flawsList.appendChild(li);
-  }
-}
-
-const PLACEHOLDER_REGEX = /\(([^()\n]{2,140})\)/g;
-
-function extractUniquePlaceholders(template) {
-  const seen = new Set();
-  const list = [];
-  const regex = new RegExp(PLACEHOLDER_REGEX.source, "g");
-  let match;
-  while ((match = regex.exec(template)) !== null) {
-    const label = match[1].trim();
-    if (label && !seen.has(label)) {
-      seen.add(label);
-      list.push(label);
+function renderListItems(listEl, items, emptyFallback) {
+  listEl.replaceChildren();
+  if (!Array.isArray(items) || items.length === 0) {
+    if (emptyFallback) {
+      const li = document.createElement("li");
+      li.textContent = emptyFallback;
+      listEl.appendChild(li);
     }
+    return false;
   }
-  return list;
+
+  for (const text of items) {
+    const li = document.createElement("li");
+    li.textContent = text;
+    listEl.appendChild(li);
+  }
+  return true;
 }
 
 function resolveRewriteText(strategy) {
@@ -304,36 +376,6 @@ function resolveRewriteText(strategy) {
   });
 }
 
-function renderPromptWithHighlights(template, values) {
-  els.rewriteOutput.replaceChildren();
-  const regex = new RegExp(PLACEHOLDER_REGEX.source, "g");
-  let lastIndex = 0;
-  let match;
-
-  while ((match = regex.exec(template)) !== null) {
-    if (match.index > lastIndex) {
-      els.rewriteOutput.appendChild(
-        document.createTextNode(template.slice(lastIndex, match.index))
-      );
-    }
-    const key = match[1].trim();
-    const userVal = typeof values[key] === "string" ? values[key].trim() : "";
-    if (userVal) {
-      els.rewriteOutput.appendChild(document.createTextNode(userVal));
-    } else {
-      const mark = document.createElement("mark");
-      mark.className = "placeholder-token";
-      mark.textContent = match[0];
-      els.rewriteOutput.appendChild(mark);
-    }
-    lastIndex = regex.lastIndex;
-  }
-
-  if (lastIndex < template.length) {
-    els.rewriteOutput.appendChild(document.createTextNode(template.slice(lastIndex)));
-  }
-}
-
 function updateRewritePreviewAndMetrics(strategy) {
   const template = state.currentAnalysis?.rewrites?.[strategy] || "";
   const values = state.placeholderValues[strategy] || {};
@@ -341,7 +383,9 @@ function updateRewritePreviewAndMetrics(strategy) {
   const words = countWords(resolved);
   const tokens = estimateTokens(resolved);
   const allPlaceholders = extractUniquePlaceholders(template);
-  const remaining = allPlaceholders.filter((key) => !(values[key] || "").trim()).length;
+  const remaining = allPlaceholders.filter(
+    (key) => !(values[key] || "").trim()
+  ).length;
 
   const blankNote =
     allPlaceholders.length > 0
@@ -351,7 +395,7 @@ function updateRewritePreviewAndMetrics(strategy) {
       : "";
 
   els.rewriteMetrics.textContent = `${words.toLocaleString()} words · ~${tokens.toLocaleString()} tokens${blankNote}`;
-  renderPromptWithHighlights(template, values);
+  renderTextWithParenthesesHighlights(els.rewriteOutput, template, values);
 }
 
 function renderPlaceholderInputs(strategy, template) {
@@ -365,7 +409,7 @@ function renderPlaceholderInputs(strategy, template) {
 
   els.placeholdersPanel.hidden = false;
   const values = state.placeholderValues[strategy] || {};
-  els.placeholdersMeta.textContent = `Fill in ${placeholders.length} highlighted ( ) space${placeholders.length === 1 ? "" : "s"} below to personalize this prompt before copying.`;
+  els.placeholdersMeta.textContent = `Fill in ${placeholders.length} highlighted ( ) space${placeholders.length === 1 ? "" : "s"} below to personalize this prompt before copying or battle-testing.`;
 
   placeholders.forEach((placeholderLabel, idx) => {
     const field = document.createElement("div");
@@ -393,22 +437,6 @@ function renderPlaceholderInputs(strategy, template) {
   });
 }
 
-function renderTips(tips) {
-  els.rewriteTipsList.replaceChildren();
-
-  if (!Array.isArray(tips) || tips.length === 0) {
-    els.rewriteTipsBlock.hidden = true;
-    return;
-  }
-
-  els.rewriteTipsBlock.hidden = false;
-  for (const tip of tips) {
-    const li = document.createElement("li");
-    li.textContent = tip;
-    els.rewriteTipsList.appendChild(li);
-  }
-}
-
 function renderActiveRewrite() {
   if (!state.currentAnalysis) {
     els.rewritesEmpty.hidden = false;
@@ -427,67 +455,758 @@ function renderActiveRewrite() {
 
   updateRewritePreviewAndMetrics(strategy);
   renderPlaceholderInputs(strategy, template);
-  renderTips(state.currentAnalysis.tips);
+  els.rewriteTipsBlock.hidden = !renderListItems(
+    els.rewriteTipsList,
+    state.currentAnalysis.tips,
+    null
+  );
 }
 
-function selectTab(strategy, focusTab = false) {
+function selectRewriteTab(strategy, focusTab = false) {
   state.activeStrategy = strategy;
-  for (const btn of els.tabButtons) {
+  for (const btn of els.rewriteTabButtons) {
     const isSelected = btn.dataset.strategy === strategy;
     btn.setAttribute("aria-selected", String(isSelected));
     btn.setAttribute("tabindex", isSelected ? "0" : "-1");
-    if (isSelected && focusTab) {
-      btn.focus();
-    }
+    if (isSelected && focusTab) btn.focus();
   }
   renderActiveRewrite();
+  replayAnimation(els.rewriteTabpanel, "panel-enter");
 }
 
 function renderAnalysis(analysis) {
   state.currentAnalysis = analysis;
-  state.placeholderValues = {
-    production: {},
-    concise: {},
-    chainOfThought: {},
-  };
+  state.placeholderValues = { production: {}, concise: {}, chainOfThought: {} };
 
   els.diagnosticsEmpty.hidden = true;
   els.diagnosticsLoading.hidden = true;
   els.diagnosticsResults.hidden = false;
 
   const overallTone = getScoreTone(analysis.overallScore);
-  els.overallScoreValue.textContent = String(analysis.overallScore);
   els.overallScoreValue.className = `metric-number tabular ${overallTone.textClass}`;
+  countUp(els.overallScoreValue, analysis.overallScore);
 
-  els.gradeValue.textContent = analysis.grade;
-  els.gradeValue.className = `metric-grade tabular ${overallTone.textClass}`;
+  els.gradeValue.textContent = displayGrade(analysis);
+  els.gradeValue.className = "metric-grade hanko tabular";
+  replayAnimation(els.gradeValue, "stamp-slam");
+  replayAnimation(els.diagnosticsResults, "reveal-stagger");
 
   els.riskValue.textContent = `${analysis.ambiguityRisk} Risk`;
   els.riskValue.className = `metric-risk ${getRiskTone(analysis.ambiguityRisk)}`;
 
   renderScoreBars(analysis.subScores);
-  renderFlaws(analysis.flaws);
+  renderListItems(
+    els.flawsList,
+    analysis.flaws,
+    "No major structural flaws detected."
+  );
   renderActiveRewrite();
+  replayAnimation(els.rewriteTabpanel, "panel-enter");
 }
 
-function renderHumanized(humanizedText, sourceLabel) {
-  state.currentHumanized = humanizedText;
-  state.currentHumanizedSource = sourceLabel;
+async function handleAnalyze() {
+  if (state.graderBusy) return;
+  const prompt = els.promptInput.value.trim();
 
-  const words = countWords(humanizedText);
-  const tokens = estimateTokens(humanizedText);
+  if (prompt.length < MIN_CHARS) {
+    showRegionFeedback(
+      els.feedbackRegion,
+      `Enter at least ${MIN_CHARS} characters before analyzing.`,
+      "error"
+    );
+    els.promptInput.focus();
+    return;
+  }
+  if (prompt.length > MAX_CHARS) {
+    showRegionFeedback(
+      els.feedbackRegion,
+      `Prompt must not exceed ${MAX_CHARS.toLocaleString()} characters.`,
+      "error"
+    );
+    els.promptInput.focus();
+    return;
+  }
 
-  els.humanizedPanel.hidden = false;
-  els.humanizedMeta.textContent = `Source: ${sourceLabel} · ${words.toLocaleString()} words · ~${tokens.toLocaleString()} tokens · AI clichés removed`;
-  els.humanizedOutput.textContent = humanizedText;
+  clearRegionFeedback(els.feedbackRegion);
+  setGraderBusy(true);
+  announce("Analyzing prompt with PromptDoctor...");
+
+  try {
+    const data = await postJson("/api/analyze", { prompt }, "Analysis");
+    state.currentPrompt = prompt;
+    renderAnalysis(data);
+    saveToHistory(prompt, data);
+
+    if (
+      !els.battleOriginalInput.value.trim() &&
+      !els.battleImprovedInput.value.trim()
+    ) {
+      els.battleOriginalInput.value = prompt;
+      els.battleImprovedInput.value = resolveRewriteText(state.activeStrategy);
+      updateBattleCounters();
+    }
+
+    showRegionFeedback(
+      els.feedbackRegion,
+      `Analysis complete: ${data.overallScore}/100 (${data.grade}) · ${data.ambiguityRisk} ambiguity risk.`,
+      "success"
+    );
+    announce(
+      `Analysis complete. Score ${data.overallScore} out of 100, grade ${data.grade}.`
+    );
+  } catch (err) {
+    els.diagnosticsEmpty.hidden = Boolean(state.currentAnalysis);
+    els.diagnosticsResults.hidden = !state.currentAnalysis;
+    showRegionFeedback(
+      els.feedbackRegion,
+      err.message || "Unable to analyze prompt.",
+      "error"
+    );
+    announce(`Error: ${err.message || "Unable to analyze prompt."}`);
+  } finally {
+    setGraderBusy(false);
+  }
 }
 
-function hideHumanized() {
-  state.currentHumanized = "";
-  state.currentHumanizedSource = "";
-  els.humanizedPanel.hidden = true;
-  els.humanizedOutput.textContent = "";
+function loadPreset(presetKey) {
+  const preset = DEMO_PRESETS[presetKey];
+  if (!preset) return;
+
+  els.promptInput.value = preset.text;
+  updateGraderCounters();
+  clearRegionFeedback(els.feedbackRegion);
+
+  for (const btn of els.presetButtons) {
+    btn.setAttribute("aria-pressed", String(btn.dataset.preset === presetKey));
+  }
+
+  els.promptInput.focus();
+  announce(`Loaded demo preset: ${preset.label}.`);
 }
+
+/* =========================================================
+   SECTION 02: Before vs. After Prompt Battle
+   ========================================================= */
+
+function updateBattleCounters() {
+  els.battleOriginalMeta.textContent = `${els.battleOriginalInput.value.length.toLocaleString()} chars`;
+  els.battleImprovedMeta.textContent = `${els.battleImprovedInput.value.length.toLocaleString()} chars`;
+}
+
+function setBattleBusy(isBusy) {
+  state.battleBusy = isBusy;
+  els.runBattleBtn.disabled = isBusy;
+  els.battleSyncBtn.disabled = isBusy;
+  els.battleSampleBtn.disabled = isBusy;
+  els.clearBattleBtn.disabled = isBusy;
+
+  if (isBusy) {
+    els.runBattleBtn.textContent = "Running Both in Gemini...";
+    els.battleEmpty.hidden = true;
+    els.battleResults.hidden = true;
+    els.battleLoading.hidden = false;
+  } else {
+    els.runBattleBtn.textContent = "Run Live Battle";
+    els.battleLoading.hidden = true;
+  }
+}
+
+function syncBattleFromGrader(scroll = false) {
+  const orig = state.currentPrompt || els.promptInput.value.trim();
+  const imp = state.currentAnalysis
+    ? resolveRewriteText(state.activeStrategy)
+    : "";
+
+  if (!orig || !imp) {
+    showRegionFeedback(
+      els.battleFeedback,
+      "Run the Prompt Grader in Section 01 first, or click Load Sample Battle.",
+      "error"
+    );
+    return;
+  }
+
+  els.battleOriginalInput.value = orig;
+  els.battleImprovedInput.value = imp;
+  updateBattleCounters();
+  showRegionFeedback(
+    els.battleFeedback,
+    "Loaded original prompt and active optimized rewrite from Section 01.",
+    "success"
+  );
+  if (scroll) {
+    scrollToSection("battle-section", "run-battle-btn");
+  }
+}
+
+function renderBattleResult(data) {
+  state.battleResult = data;
+  els.battleEmpty.hidden = true;
+  els.battleLoading.hidden = true;
+  els.battleResults.hidden = false;
+  replayAnimation(els.battleResults, "panel-enter");
+
+  const summary = data.comparisonSummary || {};
+  const winner = summary.winner || "Improved";
+  if (winner === "Improved") {
+    els.battleWinnerLabel.textContent = "After (Improved Prompt) Wins";
+    els.battleWinnerLabel.className = "verdict-title tone-good";
+  } else if (winner === "Original") {
+    els.battleWinnerLabel.textContent = "Before (Original Prompt) Wins";
+    els.battleWinnerLabel.className = "verdict-title tone-warn";
+  } else {
+    els.battleWinnerLabel.textContent = "Close Match (Tie)";
+    els.battleWinnerLabel.className = "verdict-title tone-warn";
+  }
+
+  els.battleHeadline.textContent = summary.headline || "";
+  renderListItems(els.battleImprovementsList, summary.improvements, null);
+
+  els.battleOriginalStats.textContent = `${countWords(data.originalOutput)} words · ~${estimateTokens(data.originalOutput)} tokens`;
+  els.battleOriginalOutput.textContent = data.originalOutput;
+
+  els.battleImprovedStats.textContent = `${countWords(data.improvedOutput)} words · ~${estimateTokens(data.improvedOutput)} tokens`;
+  els.battleImprovedOutput.textContent = data.improvedOutput;
+}
+
+async function handleRunBattle() {
+  if (state.battleBusy) return;
+  const originalPrompt = els.battleOriginalInput.value.trim();
+  const improvedPrompt = els.battleImprovedInput.value.trim();
+
+  if (originalPrompt.length < MIN_CHARS || improvedPrompt.length < MIN_CHARS) {
+    showRegionFeedback(
+      els.battleFeedback,
+      `Both Before and After prompts need at least ${MIN_CHARS} characters.`,
+      "error"
+    );
+    return;
+  }
+
+  clearRegionFeedback(els.battleFeedback);
+  setBattleBusy(true);
+  announce("Running Before vs After prompt battle in Gemini...");
+
+  try {
+    const data = await postJson(
+      "/api/compare",
+      { originalPrompt, improvedPrompt },
+      "Battle"
+    );
+    renderBattleResult(data);
+    showRegionFeedback(
+      els.battleFeedback,
+      "Live side-by-side Gemini comparison complete.",
+      "success"
+    );
+    announce("Before versus After prompt battle complete.");
+  } catch (err) {
+    els.battleEmpty.hidden = Boolean(state.battleResult);
+    els.battleResults.hidden = !state.battleResult;
+    showRegionFeedback(
+      els.battleFeedback,
+      err.message || "Unable to run prompt battle.",
+      "error"
+    );
+  } finally {
+    setBattleBusy(false);
+  }
+}
+
+/* =========================================================
+   SECTION 03: Humanizer & AI % Meter
+   ========================================================= */
+
+function updateHumanizerCounters() {
+  const text = els.humanizerInput.value;
+  els.humanizerCharCount.textContent = `${text.length.toLocaleString()} / ${MAX_CHARS.toLocaleString()} chars`;
+  els.humanizerTokenCount.textContent = `~${estimateTokens(text).toLocaleString()} tokens`;
+}
+
+function setHumanizerBusy(isBusy) {
+  state.humanizerBusy = isBusy;
+  els.humanizeRunBtn.disabled = isBusy;
+  els.humanizerPasteBtn.disabled = isBusy;
+  els.humanizerSampleBtn.disabled = isBusy;
+  els.humanizerClearBtn.disabled = isBusy;
+
+  if (isBusy) {
+    els.humanizeRunBtn.textContent = "Humanizing...";
+    els.humanizerEmpty.hidden = true;
+    els.humanizerResults.hidden = true;
+    els.humanizerLoading.hidden = false;
+  } else {
+    els.humanizeRunBtn.textContent = "Humanize & Measure %";
+    els.humanizerLoading.hidden = true;
+  }
+}
+
+function renderHumanizerResult(data) {
+  state.humanizerResult = data;
+  els.humanizerEmpty.hidden = true;
+  els.humanizerLoading.hidden = true;
+  els.humanizerResults.hidden = false;
+  replayAnimation(els.humanizerResults, "panel-enter");
+
+  const beforeAi = Number(data.beforeAiPercent ?? 0);
+  const beforeHuman = Number(data.beforeHumanPercent ?? 100 - beforeAi);
+  const afterAi = Number(data.afterAiPercent ?? 0);
+  const afterHuman = Number(data.afterHumanPercent ?? 100 - afterAi);
+
+  els.humanizerBeforeNumbers.textContent = `${beforeAi}% AI · ${beforeHuman}% Human`;
+  els.humanizerBeforeBar.setAttribute("aria-valuenow", String(beforeAi));
+  els.humanizerBeforeAi.style.width = `${beforeAi}%`;
+  els.humanizerBeforeHuman.style.width = `${beforeHuman}%`;
+
+  els.humanizerAfterNumbers.textContent = `${afterAi}% AI · ${afterHuman}% Human`;
+  els.humanizerAfterBar.setAttribute("aria-valuenow", String(afterAi));
+  els.humanizerAfterAi.style.width = `${afterAi}%`;
+  els.humanizerAfterHuman.style.width = `${afterHuman}%`;
+
+  const delta = beforeAi - afterAi;
+  if (delta > 0) {
+    els.humanizerDeltaNote.textContent = `AI stylistic signals reduced by ${delta} percentage points (${beforeHuman}% → ${afterHuman}% Human).`;
+    els.humanizerDeltaNote.className = "meter-delta-note tabular tone-good";
+  } else if (delta === 0) {
+    els.humanizerDeltaNote.textContent = `Original draft already sounded natural (${afterHuman}% Human).`;
+    els.humanizerDeltaNote.className = "meter-delta-note tabular";
+  } else {
+    els.humanizerDeltaNote.textContent = `Human score: ${afterHuman}% (${afterAi}% AI).`;
+    els.humanizerDeltaNote.className = "meter-delta-note tabular";
+  }
+
+  const cliches = Array.isArray(data.removedCliches) ? data.removedCliches : [];
+  els.humanizerClichesBlock.hidden = cliches.length === 0;
+  els.humanizerClichesText.textContent = cliches.join(" · ");
+
+  els.humanizerResultMeta.textContent = `${countWords(data.humanizedText)} words · ~${estimateTokens(data.humanizedText)} tokens`;
+  els.humanizedOutput.textContent = data.humanizedText;
+}
+
+async function handleHumanizeRun() {
+  if (state.humanizerBusy) return;
+  const text = els.humanizerInput.value.trim();
+
+  if (text.length < MIN_CHARS) {
+    showRegionFeedback(
+      els.humanizerFeedback,
+      `Provide at least ${MIN_CHARS} characters to humanize.`,
+      "error"
+    );
+    els.humanizerInput.focus();
+    return;
+  }
+  if (text.length > MAX_CHARS) {
+    showRegionFeedback(
+      els.humanizerFeedback,
+      `Text must not exceed ${MAX_CHARS.toLocaleString()} characters.`,
+      "error"
+    );
+    return;
+  }
+
+  clearRegionFeedback(els.humanizerFeedback);
+  setHumanizerBusy(true);
+  announce("Humanizing text and calculating AI versus Human percentages...");
+
+  try {
+    const data = await postJson("/api/humanize", { text }, "Humanize request");
+    renderHumanizerResult(data);
+    showRegionFeedback(
+      els.humanizerFeedback,
+      `Humanized complete: ${data.beforeAiPercent}% AI → ${data.afterAiPercent}% AI (${data.afterHumanPercent}% Human).`,
+      "success"
+    );
+    announce(
+      `Humanization complete. After rewriting: ${data.afterHumanPercent} percent human.`
+    );
+  } catch (err) {
+    els.humanizerEmpty.hidden = Boolean(state.humanizerResult);
+    els.humanizerResults.hidden = !state.humanizerResult;
+    showRegionFeedback(
+      els.humanizerFeedback,
+      err.message || "Unable to humanize text.",
+      "error"
+    );
+  } finally {
+    setHumanizerBusy(false);
+  }
+}
+
+/* =========================================================
+   SECTION 04: Image -> Prompt Studio
+   ========================================================= */
+
+function setVisionImage(imageObj) {
+  if (state.visionImage?.objectUrl) {
+    URL.revokeObjectURL(state.visionImage.objectUrl);
+  }
+  state.visionImage = imageObj;
+
+  if (!imageObj) {
+    els.visionDropzoneEmpty.hidden = false;
+    els.visionPreviewWrap.hidden = true;
+    els.visionPreviewImg.removeAttribute("src");
+    els.visionFileMeta.textContent = "";
+    els.visionRunBtn.disabled = true;
+    els.visionClearBtn.disabled = true;
+    els.visionFileInput.value = "";
+    els.detectorReuseVisionBtn.hidden = true;
+    return;
+  }
+
+  els.visionDropzoneEmpty.hidden = true;
+  els.visionPreviewWrap.hidden = false;
+  els.visionPreviewImg.src = imageObj.objectUrl;
+  els.visionFileMeta.textContent = `${imageObj.fileName} · ${formatFileSize(imageObj.fileSize)}`;
+  els.visionRunBtn.disabled = false;
+  els.visionClearBtn.disabled = false;
+  els.detectorReuseVisionBtn.hidden = false;
+}
+
+function setVisionBusy(isBusy) {
+  state.visionBusy = isBusy;
+  els.visionRunBtn.disabled = isBusy || !state.visionImage;
+  els.visionChooseBtn.disabled = isBusy;
+  els.visionClearBtn.disabled = isBusy || !state.visionImage;
+
+  if (isBusy) {
+    els.visionRunBtn.textContent = "Reverse-Engineering...";
+    els.visionEmpty.hidden = true;
+    els.visionResults.hidden = true;
+    els.visionLoading.hidden = false;
+  } else {
+    els.visionRunBtn.textContent = "Reverse-Engineer Prompt";
+    els.visionLoading.hidden = true;
+  }
+}
+
+function renderActiveVisionPrompt() {
+  if (!state.visionResult) return;
+  const activeTabId =
+    state.visionMode === "template"
+      ? "vision-tab-template"
+      : "vision-tab-detailed";
+  els.visionResults.setAttribute("aria-labelledby", activeTabId);
+
+  if (state.visionMode === "template") {
+    els.visionModeNote.textContent =
+      "Reusable template — customize the highlighted ( ) spaces";
+    renderTextWithParenthesesHighlights(
+      els.visionOutput,
+      state.visionResult.templatePrompt,
+      {}
+    );
+  } else {
+    els.visionModeNote.textContent = "Detailed image generation prompt";
+    els.visionOutput.textContent = state.visionResult.detailedPrompt;
+  }
+}
+
+function selectVisionTab(mode, focusTab = false) {
+  state.visionMode = mode;
+  for (const btn of els.visionTabButtons) {
+    const selected = btn.dataset.visionMode === mode;
+    btn.setAttribute("aria-selected", String(selected));
+    btn.setAttribute("tabindex", selected ? "0" : "-1");
+    if (selected && focusTab) btn.focus();
+  }
+  renderActiveVisionPrompt();
+}
+
+function renderVisionResult(data) {
+  state.visionResult = data;
+  els.visionEmpty.hidden = true;
+  els.visionLoading.hidden = true;
+  els.visionResults.hidden = false;
+  replayAnimation(els.visionResults, "panel-enter");
+
+  renderActiveVisionPrompt();
+
+  els.visionBreakdownList.replaceChildren();
+  const breakdown = data.breakdown || {};
+  for (const item of BREAKDOWN_LABELS) {
+    const row = document.createElement("div");
+    row.className = "breakdown-row";
+
+    const dt = document.createElement("dt");
+    dt.className = "breakdown-term";
+    dt.textContent = item.label;
+
+    const dd = document.createElement("dd");
+    dd.className = "breakdown-desc";
+    dd.textContent = breakdown[item.key] || "—";
+
+    row.append(dt, dd);
+    els.visionBreakdownList.appendChild(row);
+  }
+
+  els.visionTipsBlock.hidden = !renderListItems(
+    els.visionTipsList,
+    data.tips,
+    null
+  );
+}
+
+async function handleVisionFileSelect(file) {
+  clearRegionFeedback(els.visionFeedback);
+  try {
+    const imgObj = await readImageFile(file);
+    setVisionImage(imgObj);
+    showRegionFeedback(
+      els.visionFeedback,
+      `Loaded ${imgObj.fileName}. Click Reverse-Engineer Prompt to extract a generation prompt.`,
+      "success"
+    );
+  } catch (err) {
+    showRegionFeedback(
+      els.visionFeedback,
+      err.message || "Could not load image.",
+      "error"
+    );
+  }
+}
+
+async function handleVisionRun() {
+  if (state.visionBusy || !state.visionImage) return;
+
+  clearRegionFeedback(els.visionFeedback);
+  setVisionBusy(true);
+  announce("Reverse-engineering prompt from uploaded image...");
+
+  try {
+    const data = await postJson(
+      "/api/image-to-prompt",
+      {
+        imageData: state.visionImage.base64,
+        mimeType: state.visionImage.mimeType,
+      },
+      "Image-to-prompt"
+    );
+    renderVisionResult(data);
+    showRegionFeedback(
+      els.visionFeedback,
+      "Image reverse-engineered into a detailed prompt and customizable template.",
+      "success"
+    );
+    announce("Image prompt extraction complete.");
+  } catch (err) {
+    els.visionEmpty.hidden = Boolean(state.visionResult);
+    els.visionResults.hidden = !state.visionResult;
+    showRegionFeedback(
+      els.visionFeedback,
+      err.message || "Unable to analyze image.",
+      "error"
+    );
+  } finally {
+    setVisionBusy(false);
+  }
+}
+
+/* =========================================================
+   SECTION 05: AI Signal Detector (Text & Image)
+   ========================================================= */
+
+function updateDetectorCharCount() {
+  els.detectorCharCount.textContent = `${els.detectorTextInput.value.length.toLocaleString()} / ${MAX_CHARS.toLocaleString()} chars`;
+}
+
+function selectDetectorMode(mode, focusTab = false) {
+  state.detectorMode = mode;
+  for (const btn of els.detectorTabButtons) {
+    const selected = btn.dataset.detectMode === mode;
+    btn.setAttribute("aria-selected", String(selected));
+    btn.setAttribute("tabindex", selected ? "0" : "-1");
+    if (selected && focusTab) btn.focus();
+  }
+
+  const isText = mode === "text";
+  els.detectorTextPane.hidden = !isText;
+  els.detectorImagePane.hidden = isText;
+  els.detectorInputHeading.textContent = isText
+    ? "Text to Inspect"
+    : "Image to Inspect";
+  els.detectorInputMeta.textContent = isText
+    ? "5–3,000 characters"
+    : "PNG, JPEG, or WebP · Max 4 MB";
+  clearRegionFeedback(els.detectorFeedback);
+}
+
+function setDetectorImage(imageObj, sharedFromVision = false) {
+  if (state.detectorImage?.objectUrl && !state.detectorImage.sharedFromVision) {
+    URL.revokeObjectURL(state.detectorImage.objectUrl);
+  }
+
+  if (!imageObj) {
+    state.detectorImage = null;
+    els.detectorDropzoneEmpty.hidden = false;
+    els.detectorPreviewWrap.hidden = true;
+    els.detectorPreviewImg.removeAttribute("src");
+    els.detectorFileMeta.textContent = "";
+    els.detectorRunImageBtn.disabled = true;
+    els.detectorClearImageBtn.disabled = true;
+    els.detectorFileInput.value = "";
+    return;
+  }
+
+  state.detectorImage = { ...imageObj, sharedFromVision };
+  els.detectorDropzoneEmpty.hidden = true;
+  els.detectorPreviewWrap.hidden = false;
+  els.detectorPreviewImg.src = imageObj.objectUrl;
+  els.detectorFileMeta.textContent = `${imageObj.fileName} · ${formatFileSize(imageObj.fileSize)}`;
+  els.detectorRunImageBtn.disabled = false;
+  els.detectorClearImageBtn.disabled = false;
+}
+
+function setDetectorBusy(isBusy) {
+  state.detectorBusy = isBusy;
+  els.detectorRunTextBtn.disabled = isBusy;
+  els.detectorRunImageBtn.disabled = isBusy || !state.detectorImage;
+  els.detectorChooseImageBtn.disabled = isBusy;
+  els.detectorClearImageBtn.disabled = isBusy || !state.detectorImage;
+
+  if (isBusy) {
+    els.detectorRunTextBtn.textContent = "Inspecting Text...";
+    els.detectorRunImageBtn.textContent = "Inspecting Image...";
+    els.detectorEmpty.hidden = true;
+    els.detectorResults.hidden = true;
+    els.detectorLoading.hidden = false;
+  } else {
+    els.detectorRunTextBtn.textContent = "Run Text Detection";
+    els.detectorRunImageBtn.textContent = "Run Image Detection";
+    els.detectorLoading.hidden = true;
+  }
+}
+
+function renderDetectorResult(data) {
+  els.detectorEmpty.hidden = true;
+  els.detectorLoading.hidden = true;
+  els.detectorResults.hidden = false;
+  replayAnimation(els.detectorResults, "panel-enter");
+
+  const aiPct = Number(data.aiPercent ?? 50);
+  const humanPct = Number(data.humanPercent ?? 100 - aiPct);
+  const verdict = data.verdict || "Mixed Signals";
+
+  els.detectorResultMode.textContent =
+    data.mode === "image" ? "Image signal inspection" : "Text signal inspection";
+
+  els.detectorAiPercent.textContent = `${aiPct}%`;
+  els.detectorAiPercent.className = `metric-number tabular ${aiPct >= 65 ? "tone-bad" : aiPct <= 35 ? "tone-good" : "tone-warn"}`;
+
+  els.detectorHumanPercent.textContent = `${humanPct}%`;
+  els.detectorHumanPercent.className = `metric-number tabular ${humanPct >= 65 ? "tone-good" : humanPct <= 35 ? "tone-bad" : "tone-warn"}`;
+
+  els.detectorVerdict.textContent = verdict;
+  els.detectorVerdict.className = `metric-risk ${getVerdictTone(verdict)}`;
+  els.detectorConfidence.textContent = `${data.confidence || "Medium"} confidence`;
+
+  els.detectorSplitLabel.textContent = `${aiPct}% AI · ${humanPct}% Human`;
+  els.detectorSplitBar.setAttribute("aria-valuenow", String(aiPct));
+  els.detectorFillAi.style.width = `${aiPct}%`;
+  els.detectorFillHuman.style.width = `${humanPct}%`;
+
+  els.detectorSummary.textContent = data.summary || "";
+  renderListItems(
+    els.detectorSignalsList,
+    data.signals,
+    "No strong distinguishing signals identified."
+  );
+
+  els.detectorDisclaimer.textContent =
+    data.disclaimer ||
+    "Signal-based estimate from stylistic or visual cues—not forensic proof.";
+}
+
+async function handleDetectorFileSelect(file) {
+  clearRegionFeedback(els.detectorFeedback);
+  try {
+    const imgObj = await readImageFile(file);
+    setDetectorImage(imgObj, false);
+    showRegionFeedback(
+      els.detectorFeedback,
+      `Loaded ${imgObj.fileName}. Click Run Image Detection to inspect visual cues.`,
+      "success"
+    );
+  } catch (err) {
+    showRegionFeedback(
+      els.detectorFeedback,
+      err.message || "Could not load image.",
+      "error"
+    );
+  }
+}
+
+async function handleRunDetector(mode) {
+  if (state.detectorBusy) return;
+
+  let bodyPayload;
+  if (mode === "text") {
+    const text = els.detectorTextInput.value.trim();
+    if (text.length < MIN_CHARS) {
+      showRegionFeedback(
+        els.detectorFeedback,
+        `Enter at least ${MIN_CHARS} characters to inspect.`,
+        "error"
+      );
+      els.detectorTextInput.focus();
+      return;
+    }
+    if (text.length > MAX_CHARS) {
+      showRegionFeedback(
+        els.detectorFeedback,
+        `Text must not exceed ${MAX_CHARS.toLocaleString()} characters.`,
+        "error"
+      );
+      return;
+    }
+    bodyPayload = { mode: "text", text };
+  } else {
+    if (!state.detectorImage) {
+      showRegionFeedback(
+        els.detectorFeedback,
+        "Upload a PNG, JPEG, or WebP image first.",
+        "error"
+      );
+      return;
+    }
+    bodyPayload = {
+      mode: "image",
+      imageData: state.detectorImage.base64,
+      mimeType: state.detectorImage.mimeType,
+    };
+  }
+
+  clearRegionFeedback(els.detectorFeedback);
+  setDetectorBusy(true);
+  announce(`Running AI signal detection on ${mode}...`);
+
+  try {
+    const data = await postJson("/api/detect", bodyPayload, "Detection");
+    renderDetectorResult(data);
+    showRegionFeedback(
+      els.detectorFeedback,
+      `Detection complete: ${data.aiPercent}% AI / ${data.humanPercent}% Human (${data.verdict}).`,
+      "success"
+    );
+    announce(
+      `Detection complete. Verdict ${data.verdict}: ${data.aiPercent} percent AI, ${data.humanPercent} percent human.`
+    );
+  } catch (err) {
+    els.detectorEmpty.hidden = false;
+    showRegionFeedback(
+      els.detectorFeedback,
+      err.message || "Unable to complete AI signal detection.",
+      "error"
+    );
+  } finally {
+    setDetectorBusy(false);
+  }
+}
+
+/* =========================================================
+   SECTION 06: Local History
+   ========================================================= */
 
 function loadHistoryFromStorage() {
   try {
@@ -519,20 +1238,6 @@ function persistHistory() {
   }
 }
 
-function formatTimestamp(isoString) {
-  try {
-    const d = new Date(isoString);
-    return new Intl.DateTimeFormat(undefined, {
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(d);
-  } catch {
-    return "";
-  }
-}
-
 function renderHistory() {
   const count = state.history.length;
   els.historyCount.textContent = `${count} saved`;
@@ -559,11 +1264,13 @@ function renderHistory() {
     selectBtn.addEventListener("click", () => {
       els.promptInput.value = entry.prompt;
       state.currentPrompt = entry.prompt;
-      updateLiveCounters();
+      updateGraderCounters();
       renderAnalysis(entry.analysis);
-      clearFeedback();
-      announce(`Loaded saved analysis with score ${entry.analysis.overallScore} and grade ${entry.analysis.grade}.`);
-      els.diagnosticsSection?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      clearRegionFeedback(els.feedbackRegion);
+      announce(
+        `Loaded saved analysis with score ${entry.analysis.overallScore} and grade ${entry.analysis.grade}.`
+      );
+      scrollToSection("grader-section");
     });
 
     const preview = document.createElement("span");
@@ -576,7 +1283,7 @@ function renderHistory() {
     const scoreSpan = document.createElement("span");
     const tone = getScoreTone(entry.analysis.overallScore);
     scoreSpan.className = `tabular ${tone.textClass}`;
-    scoreSpan.textContent = `${entry.analysis.overallScore}/100 (${entry.analysis.grade})`;
+    scoreSpan.textContent = `${entry.analysis.overallScore}/100 (${displayGrade(entry.analysis)})`;
 
     const sep1 = document.createElement("span");
     sep1.setAttribute("aria-hidden", "true");
@@ -625,189 +1332,6 @@ function saveToHistory(prompt, analysis) {
   renderHistory();
 }
 
-async function copyToClipboard(text, buttonEl, label) {
-  if (!text) return;
-  const originalText = buttonEl.textContent;
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(text);
-    } else {
-      const temp = document.createElement("textarea");
-      temp.value = text;
-      temp.setAttribute("readonly", "");
-      temp.style.position = "absolute";
-      temp.style.left = "-9999px";
-      document.body.appendChild(temp);
-      temp.select();
-      document.execCommand("copy");
-      document.body.removeChild(temp);
-    }
-    buttonEl.textContent = "Copied";
-    announce(`${label} copied to clipboard.`);
-    window.setTimeout(() => {
-      buttonEl.textContent = originalText;
-    }, 1500);
-  } catch {
-    showFeedback("Clipboard access was blocked by the browser. Select the text manually to copy.", "error");
-  }
-}
-
-async function handlePasteFromClipboard() {
-  if (state.busy) return;
-  clearFeedback();
-
-  if (!navigator.clipboard || typeof navigator.clipboard.readText !== "function") {
-    els.promptInput.focus();
-    showFeedback(
-      "Direct clipboard paste is unavailable in this browser. Click inside the editor and press Ctrl+V (or Cmd+V).",
-      "error"
-    );
-    return;
-  }
-
-  try {
-    const rawText = await navigator.clipboard.readText();
-    if (!rawText || !rawText.trim()) {
-      showFeedback("Your clipboard is empty.", "error");
-      els.promptInput.focus();
-      return;
-    }
-
-    const clipped = rawText.length > MAX_CHARS ? rawText.slice(0, MAX_CHARS) : rawText;
-    els.promptInput.value = clipped;
-    updateLiveCounters();
-    for (const btn of els.presetButtons) {
-      btn.setAttribute("aria-pressed", "false");
-    }
-    els.promptInput.focus();
-
-    if (rawText.length > MAX_CHARS) {
-      showFeedback(
-        `Pasted clipboard text (trimmed to the ${MAX_CHARS.toLocaleString()}-character limit).`,
-        "success"
-      );
-    } else {
-      showFeedback("Pasted text from clipboard into the editor.", "success");
-    }
-    announce("Text pasted from clipboard.");
-  } catch {
-    els.promptInput.focus();
-    showFeedback(
-      "Clipboard paste permission was blocked in this frame. Press Ctrl+V (or Cmd+V) in the editor to paste.",
-      "error"
-    );
-  }
-}
-
-async function handleAnalyze() {
-  if (state.busy) return;
-  const prompt = els.promptInput.value.trim();
-
-  if (prompt.length < MIN_CHARS) {
-    showFeedback(`Enter at least ${MIN_CHARS} characters before analyzing.`, "error");
-    els.promptInput.focus();
-    return;
-  }
-  if (prompt.length > MAX_CHARS) {
-    showFeedback(`Prompt must not exceed ${MAX_CHARS.toLocaleString()} characters.`, "error");
-    els.promptInput.focus();
-    return;
-  }
-
-  clearFeedback();
-  setBusy(true, "analyze");
-  announce("Analyzing prompt with PromptDoctor...");
-
-  try {
-    const response = await fetch("/api/analyze", {
-      method: "POST",
-      headers: buildRequestHeaders(),
-      body: JSON.stringify({ prompt }),
-    });
-
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new Error(data.error || `Analysis failed (HTTP ${response.status}).`);
-    }
-
-    state.currentPrompt = prompt;
-    renderAnalysis(data);
-    saveToHistory(prompt, data);
-    showFeedback(
-      `Analysis complete: ${data.overallScore}/100 (${data.grade}) · ${data.ambiguityRisk} ambiguity risk.`,
-      "success"
-    );
-    announce(`Analysis complete. Score ${data.overallScore} out of 100, grade ${data.grade}.`);
-  } catch (err) {
-    if (!state.currentAnalysis) {
-      els.diagnosticsEmpty.hidden = false;
-    } else {
-      els.diagnosticsResults.hidden = false;
-    }
-    showFeedback(err.message || "Unable to analyze prompt.", "error");
-    announce(`Error: ${err.message || "Unable to analyze prompt."}`);
-  } finally {
-    setBusy(false);
-  }
-}
-
-async function handleHumanize(text, sourceLabel, mode) {
-  if (state.busy) return;
-  const trimmed = text.trim();
-
-  if (trimmed.length < MIN_CHARS) {
-    showFeedback(`Provide at least ${MIN_CHARS} characters to humanize.`, "error");
-    return;
-  }
-  if (trimmed.length > MAX_CHARS) {
-    showFeedback(`Text to humanize must not exceed ${MAX_CHARS.toLocaleString()} characters.`, "error");
-    return;
-  }
-
-  clearFeedback();
-  setBusy(true, mode);
-  announce(`Humanizing ${sourceLabel}...`);
-
-  try {
-    const response = await fetch("/api/humanize", {
-      method: "POST",
-      headers: buildRequestHeaders(),
-      body: JSON.stringify({ text: trimmed }),
-    });
-
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new Error(data.error || `Humanize request failed (HTTP ${response.status}).`);
-    }
-
-    renderHumanized(data.humanizedText, sourceLabel);
-    showFeedback(`Humanized ${sourceLabel} and stripped robotic AI phrasing.`, "success");
-    announce("Humanized output is ready.");
-    els.humanizedPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  } catch (err) {
-    showFeedback(err.message || "Unable to humanize text.", "error");
-    announce(`Error: ${err.message || "Unable to humanize text."}`);
-  } finally {
-    setBusy(false);
-  }
-}
-
-function loadPreset(presetKey) {
-  const preset = DEMO_PRESETS[presetKey];
-  if (!preset) return;
-
-  els.promptInput.value = preset.text;
-  updateLiveCounters();
-  clearFeedback();
-
-  for (const btn of els.presetButtons) {
-    btn.setAttribute("aria-pressed", String(btn.dataset.preset === presetKey));
-  }
-
-  els.promptInput.focus();
-  announce(`Loaded demo preset: ${preset.label}.`);
-}
-
 async function checkServerHealth() {
   try {
     const res = await fetch("/api/health");
@@ -817,24 +1341,33 @@ async function checkServerHealth() {
       els.diagnosticsModelMeta.textContent = `5-axis rubric · ${data.model}`;
     }
   } catch {
-    // Keep default label if health endpoint is unreachable
+    // Keep default label
   }
 }
 
+/* =========================================================
+   Event Wiring
+   ========================================================= */
+
 function wireEvents() {
-  for (const btn of els.presetButtons) {
-    btn.setAttribute("aria-pressed", "false");
+  for (const btn of els.jumpButtons) {
     btn.addEventListener("click", () => {
-      loadPreset(btn.dataset.preset);
+      scrollToSection(btn.dataset.jumpTarget, btn.dataset.focusTarget);
     });
   }
 
-  els.loadFirstPresetBtn.addEventListener("click", () => {
-    loadPreset("vagueBlog");
-  });
+  // Section 01: Grader
+  for (const btn of els.presetButtons) {
+    btn.setAttribute("aria-pressed", "false");
+    btn.addEventListener("click", () => loadPreset(btn.dataset.preset));
+  }
+
+  els.loadFirstPresetBtn.addEventListener("click", () =>
+    loadPreset("pythonTutor")
+  );
 
   els.promptInput.addEventListener("input", () => {
-    updateLiveCounters();
+    updateGraderCounters();
     for (const btn of els.presetButtons) {
       btn.setAttribute("aria-pressed", "false");
     }
@@ -849,56 +1382,39 @@ function wireEvents() {
 
   els.analyzeBtn.addEventListener("click", handleAnalyze);
 
-  els.headerAnalyzeBtn.addEventListener("click", () => {
-    if (els.promptInput.value.trim().length >= MIN_CHARS) {
-      handleAnalyze();
-    } else {
-      els.promptInput.focus();
-      els.promptInput.scrollIntoView({ behavior: "smooth", block: "center" });
-      showFeedback(`Paste or type at least ${MIN_CHARS} characters to analyze.`, "error");
-    }
-  });
-
-  els.pastePromptBtn.addEventListener("click", handlePasteFromClipboard);
-
-  els.humanizeDraftBtn.addEventListener("click", () => {
-    handleHumanize(els.promptInput.value, "Editor Draft", "humanizeDraft");
+  els.pastePromptBtn.addEventListener("click", () => {
+    pasteIntoTextarea(
+      els.promptInput,
+      els.feedbackRegion,
+      () => {
+        updateGraderCounters();
+        for (const btn of els.presetButtons) {
+          btn.setAttribute("aria-pressed", "false");
+        }
+      },
+      announce
+    );
   });
 
   els.clearPromptBtn.addEventListener("click", () => {
     els.promptInput.value = "";
-    updateLiveCounters();
-    clearFeedback();
+    updateGraderCounters();
+    clearRegionFeedback(els.feedbackRegion);
     for (const btn of els.presetButtons) {
       btn.setAttribute("aria-pressed", "false");
     }
     els.promptInput.focus();
-    announce("Editor cleared.");
+    announce("Prompt editor cleared.");
   });
 
-  els.tabButtons.forEach((btn, index) => {
-    btn.addEventListener("click", () => {
-      selectTab(btn.dataset.strategy, false);
-    });
-
-    btn.addEventListener("keydown", (event) => {
-      let nextIndex = null;
-      if (event.key === "ArrowRight") {
-        nextIndex = (index + 1) % els.tabButtons.length;
-      } else if (event.key === "ArrowLeft") {
-        nextIndex = (index - 1 + els.tabButtons.length) % els.tabButtons.length;
-      } else if (event.key === "Home") {
-        nextIndex = 0;
-      } else if (event.key === "End") {
-        nextIndex = els.tabButtons.length - 1;
-      }
-
-      if (nextIndex !== null) {
-        event.preventDefault();
-        selectTab(els.tabButtons[nextIndex].dataset.strategy, true);
-      }
-    });
+  els.rewriteTabButtons.forEach((btn) => {
+    btn.addEventListener("click", () =>
+      selectRewriteTab(btn.dataset.strategy, false)
+    );
   });
+  wireTablistKeyboard(els.rewriteTabButtons, (btn, focus) =>
+    selectRewriteTab(btn.dataset.strategy, focus)
+  );
 
   els.resetPlaceholdersBtn.addEventListener("click", () => {
     state.placeholderValues[state.activeStrategy] = {};
@@ -907,46 +1423,252 @@ function wireEvents() {
   });
 
   els.copyRewriteBtn.addEventListener("click", () => {
-    const text = resolveRewriteText(state.activeStrategy);
-    copyToClipboard(text, els.copyRewriteBtn, "Optimized rewrite");
+    copyText(
+      resolveRewriteText(state.activeStrategy),
+      els.copyRewriteBtn,
+      "Optimized rewrite",
+      els.feedbackRegion
+    );
   });
 
-  els.humanizeRewriteBtn.addEventListener("click", () => {
+  els.battleRewriteBtn.addEventListener("click", () =>
+    syncBattleFromGrader(true)
+  );
+
+  els.sendToHumanizerBtn.addEventListener("click", () => {
     const text = resolveRewriteText(state.activeStrategy);
-    const labels = {
-      production: "Production Rewrite",
-      concise: "Concise Rewrite",
-      chainOfThought: "Chain-of-Thought Rewrite",
-    };
-    handleHumanize(text, labels[state.activeStrategy] || "Rewrite", "humanizeRewrite");
+    if (!text) return;
+    els.humanizerInput.value = text.slice(0, MAX_CHARS);
+    updateHumanizerCounters();
+    showRegionFeedback(
+      els.humanizerFeedback,
+      "Loaded active rewrite from Prompt Grader. Click Humanize & Measure % to rewrite.",
+      "success"
+    );
+    scrollToSection("humanizer-section", "humanize-run-btn");
   });
 
   els.useRewriteBtn.addEventListener("click", () => {
     const text = resolveRewriteText(state.activeStrategy);
     if (!text) return;
     els.promptInput.value = text;
-    updateLiveCounters();
+    updateGraderCounters();
     els.promptInput.focus();
     announce("Optimized rewrite loaded into editor.");
   });
 
+  // Section 02: Battle
+  els.battleOriginalInput.addEventListener("input", updateBattleCounters);
+  els.battleImprovedInput.addEventListener("input", updateBattleCounters);
+  els.battleSyncBtn.addEventListener("click", () => syncBattleFromGrader(false));
+  els.battleSampleBtn.addEventListener("click", () => {
+    els.battleOriginalInput.value = SAMPLE_BATTLE.original;
+    els.battleImprovedInput.value = SAMPLE_BATTLE.improved;
+    updateBattleCounters();
+    clearRegionFeedback(els.battleFeedback);
+    announce("Loaded sample Before vs After battle.");
+  });
+  els.runBattleBtn.addEventListener("click", handleRunBattle);
+  els.clearBattleBtn.addEventListener("click", () => {
+    els.battleOriginalInput.value = "";
+    els.battleImprovedInput.value = "";
+    updateBattleCounters();
+    clearRegionFeedback(els.battleFeedback);
+    state.battleResult = null;
+    els.battleResults.hidden = true;
+    els.battleEmpty.hidden = false;
+  });
+  els.copyBattleOriginalBtn.addEventListener("click", () => {
+    copyText(
+      state.battleResult?.originalOutput || "",
+      els.copyBattleOriginalBtn,
+      "Before output",
+      els.battleFeedback
+    );
+  });
+  els.copyBattleImprovedBtn.addEventListener("click", () => {
+    copyText(
+      state.battleResult?.improvedOutput || "",
+      els.copyBattleImprovedBtn,
+      "After output",
+      els.battleFeedback
+    );
+  });
+
+  // Section 03: Humanizer
+  els.humanizerInput.addEventListener("input", updateHumanizerCounters);
+  els.humanizeRunBtn.addEventListener("click", handleHumanizeRun);
+  els.humanizerPasteBtn.addEventListener("click", () => {
+    pasteIntoTextarea(
+      els.humanizerInput,
+      els.humanizerFeedback,
+      updateHumanizerCounters,
+      announce
+    );
+  });
+  els.humanizerSampleBtn.addEventListener("click", () => {
+    els.humanizerInput.value = SAMPLE_ROBOTIC_TEXT;
+    updateHumanizerCounters();
+    clearRegionFeedback(els.humanizerFeedback);
+    els.humanizerInput.focus();
+    announce("Loaded robotic text sample.");
+  });
+  els.humanizerClearBtn.addEventListener("click", () => {
+    els.humanizerInput.value = "";
+    updateHumanizerCounters();
+    clearRegionFeedback(els.humanizerFeedback);
+    els.humanizerInput.focus();
+  });
   els.copyHumanizedBtn.addEventListener("click", () => {
-    copyToClipboard(state.currentHumanized, els.copyHumanizedBtn, "Humanized text");
+    copyText(
+      state.humanizerResult?.humanizedText || "",
+      els.copyHumanizedBtn,
+      "Humanized text",
+      els.humanizerFeedback
+    );
   });
-
   els.useHumanizedBtn.addEventListener("click", () => {
-    if (!state.currentHumanized) return;
-    els.promptInput.value = state.currentHumanized;
-    updateLiveCounters();
-    els.promptInput.focus();
-    announce("Humanized text loaded into editor.");
+    const text = state.humanizerResult?.humanizedText || "";
+    if (!text) return;
+    els.promptInput.value = text.slice(0, MAX_CHARS);
+    updateGraderCounters();
+    scrollToSection("grader-section", "prompt-input");
+    announce("Humanized text loaded into Prompt Grader.");
   });
 
-  els.dismissHumanizedBtn.addEventListener("click", () => {
-    hideHumanized();
-    announce("Humanized panel dismissed.");
+  // Section 04: Vision
+  wireDropzone(els.visionDropzone, els.visionFileInput, handleVisionFileSelect);
+  els.visionChooseBtn.addEventListener("click", () =>
+    els.visionFileInput.click()
+  );
+  els.visionRunBtn.addEventListener("click", handleVisionRun);
+  els.visionClearBtn.addEventListener("click", () => {
+    setVisionImage(null);
+    state.visionResult = null;
+    els.visionResults.hidden = true;
+    els.visionEmpty.hidden = false;
+    clearRegionFeedback(els.visionFeedback);
+    announce("Reference image cleared.");
   });
 
+  els.visionTabButtons.forEach((btn) => {
+    btn.addEventListener("click", () =>
+      selectVisionTab(btn.dataset.visionMode, false)
+    );
+  });
+  wireTablistKeyboard(els.visionTabButtons, (btn, focus) =>
+    selectVisionTab(btn.dataset.visionMode, focus)
+  );
+
+  els.copyVisionBtn.addEventListener("click", () => {
+    const text =
+      state.visionMode === "template"
+        ? state.visionResult?.templatePrompt || ""
+        : state.visionResult?.detailedPrompt || "";
+    copyText(
+      text,
+      els.copyVisionBtn,
+      "Extracted image prompt",
+      els.visionFeedback
+    );
+  });
+
+  els.gradeVisionBtn.addEventListener("click", () => {
+    const text =
+      state.visionMode === "template"
+        ? state.visionResult?.templatePrompt || ""
+        : state.visionResult?.detailedPrompt || "";
+    if (!text) return;
+    els.promptInput.value = text.slice(0, MAX_CHARS);
+    updateGraderCounters();
+    showRegionFeedback(
+      els.feedbackRegion,
+      "Loaded extracted image prompt from Section 04. Click Analyze & Optimize to grade it.",
+      "success"
+    );
+    scrollToSection("grader-section", "analyze-btn");
+  });
+
+  els.detectVisionBtn.addEventListener("click", () => {
+    if (!state.visionImage) return;
+    selectDetectorMode("image", false);
+    setDetectorImage(state.visionImage, true);
+    showRegionFeedback(
+      els.detectorFeedback,
+      "Loaded image from Image → Prompt Studio. Click Run Image Detection.",
+      "success"
+    );
+    scrollToSection("detector-section", "detector-run-image-btn");
+  });
+
+  // Section 05: Detector
+  els.detectorTabButtons.forEach((btn) => {
+    btn.addEventListener("click", () =>
+      selectDetectorMode(btn.dataset.detectMode, false)
+    );
+  });
+  wireTablistKeyboard(els.detectorTabButtons, (btn, focus) =>
+    selectDetectorMode(btn.dataset.detectMode, focus)
+  );
+
+  els.detectorTextInput.addEventListener("input", updateDetectorCharCount);
+  els.detectorRunTextBtn.addEventListener("click", () =>
+    handleRunDetector("text")
+  );
+  els.detectorPasteBtn.addEventListener("click", () => {
+    pasteIntoTextarea(
+      els.detectorTextInput,
+      els.detectorFeedback,
+      updateDetectorCharCount,
+      announce
+    );
+  });
+  els.detectorSampleAiBtn.addEventListener("click", () => {
+    els.detectorTextInput.value = SAMPLE_ROBOTIC_TEXT;
+    updateDetectorCharCount();
+    clearRegionFeedback(els.detectorFeedback);
+    els.detectorTextInput.focus();
+  });
+  els.detectorSampleHumanBtn.addEventListener("click", () => {
+    els.detectorTextInput.value = SAMPLE_HUMAN_TEXT;
+    updateDetectorCharCount();
+    clearRegionFeedback(els.detectorFeedback);
+    els.detectorTextInput.focus();
+  });
+  els.detectorClearTextBtn.addEventListener("click", () => {
+    els.detectorTextInput.value = "";
+    updateDetectorCharCount();
+    clearRegionFeedback(els.detectorFeedback);
+    els.detectorTextInput.focus();
+  });
+
+  wireDropzone(
+    els.detectorDropzone,
+    els.detectorFileInput,
+    handleDetectorFileSelect
+  );
+  els.detectorChooseImageBtn.addEventListener("click", () =>
+    els.detectorFileInput.click()
+  );
+  els.detectorReuseVisionBtn.addEventListener("click", () => {
+    if (!state.visionImage) return;
+    setDetectorImage(state.visionImage, true);
+    showRegionFeedback(
+      els.detectorFeedback,
+      "Loaded image from Image → Prompt Studio.",
+      "success"
+    );
+  });
+  els.detectorRunImageBtn.addEventListener("click", () =>
+    handleRunDetector("image")
+  );
+  els.detectorClearImageBtn.addEventListener("click", () => {
+    setDetectorImage(null);
+    clearRegionFeedback(els.detectorFeedback);
+    announce("Detector image cleared.");
+  });
+
+  // Section 06: History
   els.clearHistoryBtn.addEventListener("click", () => {
     state.history = [];
     persistHistory();
@@ -957,9 +1679,13 @@ function wireEvents() {
 
 function init() {
   state.history = loadHistoryFromStorage();
-  updateLiveCounters();
+  updateGraderCounters();
+  updateBattleCounters();
+  updateHumanizerCounters();
+  updateDetectorCharCount();
   renderHistory();
   wireEvents();
+  initVisualEffects();
   checkServerHealth();
 }
 

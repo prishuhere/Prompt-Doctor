@@ -6,7 +6,7 @@
     <title>PromptDoctor — AI Prompt Grader, Optimizer &amp; Humanizer</title>
     <meta
       name="description"
-      content="Grade, optimize, and humanize AI prompts with 5-axis diagnostic scoring, flaw detection, three tailored rewrites, and natural cliché-free rewriting."
+      content="Grade, battle-test, humanize, reverse-engineer from images, and detect AI signals across text and visuals in one workbench."
     />
     <meta
       property="og:title"
@@ -14,480 +14,1532 @@
     />
     <meta
       property="og:description"
-      content="Grade, optimize, and humanize AI prompts with 5-axis diagnostic scoring, flaw detection, three tailored rewrites, and natural cliché-free rewriting."
+      content="Grade, battle-test, humanize, reverse-engineer from images, and detect AI signals across text and visuals in one workbench."
     />
     <meta property="og:type" content="website" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;800&family=Noto+Sans+JP:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="icon" href="/favicon.ico" />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body id="top">
+    <div class="story-bg" id="story-bg" aria-hidden="true">
+      <div class="sky sky-dawn"></div>
+      <div class="sky sky-dusk"></div>
+      <div class="sky sky-night" id="story-stars"></div>
+      <div class="scene s-moon"></div>
+      <div class="scene s-sun"></div>
+      <svg
+        class="scene s-fuji"
+        viewBox="0 0 400 220"
+        preserveAspectRatio="xMidYMax meet"
+        focusable="false"
+      >
+        <defs>
+          <linearGradient id="fujiG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#6366f1" stop-opacity=".9" />
+            <stop offset="1" stop-color="#0f172a" stop-opacity=".9" />
+          </linearGradient>
+        </defs>
+        <path d="M-60 220 L168 40 Q200 22 232 40 L460 220 Z" fill="url(#fujiG)" />
+        <path
+          d="M150 58 L168 40 Q200 22 232 40 L250 58 L234 52 L218 66 L200 52 L182 66 L166 52 Z"
+          fill="#e0f2fe"
+          fill-opacity=".85"
+        />
+      </svg>
+      <svg class="scene s-pagoda" viewBox="0 0 200 400" focusable="false">
+        <path class="pg-roof" d="M27.0 360 L41.0 347 L159.0 347 L173.0 360 Z" />
+        <rect class="pg-body" x="50.0" y="360" width="100" height="30" />
+        <path class="pg-roof" d="M35.5 298 L49.5 285 L150.5 285 L164.5 298 Z" />
+        <rect class="pg-body" x="58.5" y="298" width="83" height="30" />
+        <path class="pg-roof" d="M44.0 236 L58.0 223 L142.0 223 L156.0 236 Z" />
+        <rect class="pg-body" x="67.0" y="236" width="66" height="30" />
+        <path class="pg-roof" d="M52.5 174 L66.5 161 L133.5 161 L147.5 174 Z" />
+        <rect class="pg-body" x="75.5" y="174" width="49" height="30" />
+        <path class="pg-roof" d="M61.0 112 L75.0 99 L125.0 99 L139.0 112 Z" />
+        <rect class="pg-body" x="84.0" y="112" width="32" height="30" />
+        <path class="pg-roof" d="M92 48 L100 8 L108 48 Z" />
+        <rect class="pg-body" x="99" y="0" width="2" height="12" />
+      </svg>
+      <div class="petals" id="story-petals"></div>
+      <svg class="scene s-waves" width="100%" height="100%" focusable="false">
+        <defs>
+          <pattern
+            id="seigaiha"
+            width="64"
+            height="32"
+            patternUnits="userSpaceOnUse"
+          >
+            <g fill="none" stroke="#38bdf8" stroke-width="1.2">
+              <circle cx="0" cy="32" r="32" />
+              <circle cx="0" cy="32" r="23" />
+              <circle cx="0" cy="32" r="14" />
+              <circle cx="64" cy="32" r="32" />
+              <circle cx="64" cy="32" r="23" />
+              <circle cx="64" cy="32" r="14" />
+              <circle cx="32" cy="16" r="32" />
+              <circle cx="32" cy="16" r="23" />
+              <circle cx="32" cy="16" r="14" />
+            </g>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#seigaiha)" />
+      </svg>
+      <svg class="scene s-torii" viewBox="0 0 400 330" focusable="false">
+        <defs>
+          <linearGradient id="toriiG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ef4444" />
+            <stop offset="1" stop-color="#b91c1c" />
+          </linearGradient>
+        </defs>
+        <g fill="url(#toriiG)">
+          <path d="M0 30 Q200 58 400 30 L396 54 Q200 82 4 54 Z" />
+          <path d="M30 62 H370 V80 H30 Z" />
+          <rect x="186" y="80" width="28" height="40" />
+          <rect x="58" y="116" width="284" height="24" />
+          <rect x="76" y="80" width="30" height="250" />
+          <rect x="294" y="80" width="30" height="250" />
+        </g>
+        <g fill="#0b0f19">
+          <rect x="72" y="298" width="38" height="32" />
+          <rect x="290" y="298" width="38" height="32" />
+        </g>
+      </svg>
+      <div class="story-grid"></div>
+    </div>
+
+    <div class="story-hud" id="story-hud" aria-hidden="true">
+      <span id="story-index">01</span>
+      <span class="story-rail"><i id="story-progress"></i></span>
+      <span id="story-title">鳥居 · TORII // ENTER</span>
+    </div>
+
     <a href="#main-content" class="skip-link">Skip to main content</a>
 
     <header class="site-header">
       <div class="header-inner">
-        <a href="#top" class="brand-wordmark">PromptDoctor</a>
+        <a href="#top" class="brand-wordmark">
+          PromptDoctor
+          <span class="jp-label" aria-hidden="true">// プロンプト診断</span>
+        </a>
 
         <nav class="primary-nav" aria-label="Primary navigation">
-          <a href="#workspace-section" class="nav-link">Workspace</a>
-          <a href="#diagnostics-section" class="nav-link">Diagnostics</a>
-          <a href="#rewrites-section" class="nav-link">Rewrites</a>
-          <a href="#history-section" class="nav-link">History</a>
+          <a href="#grader-section" class="nav-link">Grader</a>
+          <a href="#battle-section" class="nav-link">Battle</a>
+          <a href="#humanizer-section" class="nav-link">Humanizer</a>
+          <a href="#vision-section" class="nav-link">Vision &amp; Detector</a>
         </nav>
 
         <div class="header-action">
           <button
             type="button"
-            id="header-analyze-btn"
+            id="header-start-btn"
             class="btn btn-primary btn-header"
+            data-jump-target="grader-section"
+            data-focus-target="prompt-input"
           >
-            Analyze Prompt
+            Start Grading
           </button>
         </div>
       </div>
     </header>
 
     <main id="main-content" class="page-main">
-      <section class="hero-strip" aria-labelledby="hero-heading">
-        <p class="hero-team">Built by The Architects</p>
-        <h1 id="hero-heading" class="hero-title">
-          Grade, optimize, and humanize your AI prompts.
-        </h1>
-        <p class="hero-subtitle">
-          Evaluate clarity, role, context, formatting, and safety in one pass—then switch between Production, Concise, and Chain-of-Thought rewrites or strip robotic AI clichés.
-        </p>
-      </section>
-
-      <div class="studio-grid">
-        <section
-          id="workspace-section"
-          class="panel"
-          aria-labelledby="workspace-heading"
-        >
-          <div class="panel-header">
-            <h2 id="workspace-heading" class="panel-title">Prompt Editor</h2>
-            <span class="panel-meta">5–3,000 characters</span>
-          </div>
-
-          <div class="presets-block">
-            <span class="field-label" id="presets-label">Demo Presets</span>
-            <div
-              class="preset-chips"
-              role="group"
-              aria-labelledby="presets-label"
-            >
-              <button
-                type="button"
-                class="preset-chip"
-                data-preset="vagueBlog"
-              >
-                Vague Blog Post
-              </button>
-              <button
-                type="button"
-                class="preset-chip"
-                data-preset="codeReview"
-              >
-                Code Review Agent
-              </button>
-              <button
-                type="button"
-                class="preset-chip"
-                data-preset="roboticSupport"
-              >
-                Robotic Support Reply
-              </button>
-              <button
-                type="button"
-                class="preset-chip"
-                data-preset="sqlIncident"
-              >
-                SQL Incident Analyst
-              </button>
-            </div>
-          </div>
-
-          <div class="editor-block">
-            <div class="label-row">
-              <label for="prompt-input" class="field-label">
-                Prompt or Draft Text
-              </label>
-              <div
-                id="live-counters"
-                class="live-counters"
-                aria-live="polite"
-              >
-                <span id="char-count" class="tabular">0 / 3,000 chars</span>
-                <span class="meta-sep" aria-hidden="true">&middot;</span>
-                <span id="token-count" class="tabular">~0 tokens</span>
-              </div>
-            </div>
-
-            <textarea
-              id="prompt-input"
-              class="prompt-textarea"
-              rows="11"
-              maxlength="3000"
-              placeholder="Paste a prompt to grade and optimize, or draft text to humanize..."
-              aria-describedby="prompt-helper live-counters"
-            ></textarea>
-
-            <p id="prompt-helper" class="field-hint">
-              Shortcut: press Ctrl+Enter (or Cmd+Enter) to run diagnostics.
-            </p>
-          </div>
-
-          <div class="action-bar">
-            <button
-              type="button"
-              id="analyze-btn"
-              class="btn btn-primary"
-            >
-              Analyze &amp; Optimize
-            </button>
-            <button
-              type="button"
-              id="humanize-draft-btn"
-              class="btn btn-secondary"
-            >
-              Humanize Text
-            </button>
-            <button
-              type="button"
-              id="paste-prompt-btn"
-              class="btn btn-secondary"
-            >
-              Paste
-            </button>
-            <button
-              type="button"
-              id="clear-prompt-btn"
-              class="btn btn-ghost"
-            >
-              Clear
-            </button>
-          </div>
-
-          <div
-            id="feedback-region"
-            class="feedback-region"
-            role="status"
-            aria-live="polite"
-            hidden
-          ></div>
-        </section>
-
-        <section
-          id="diagnostics-section"
-          class="panel"
-          aria-labelledby="diagnostics-heading"
-        >
-          <div class="panel-header">
-            <h2 id="diagnostics-heading" class="panel-title">
-              Diagnostic Scorecard
-            </h2>
-            <span id="diagnostics-model-meta" class="panel-meta">
-              5-axis rubric
-            </span>
-          </div>
-
-          <div id="diagnostics-empty" class="empty-state">
-            <p class="empty-title">No diagnostic report yet</p>
-            <p class="empty-copy">
-              Paste a prompt on the left or pick a demo preset to score Clarity, Role, Context, Formatting, and Safety—and identify ambiguity risks before deployment.
-            </p>
-            <button
-              type="button"
-              id="load-first-preset-btn"
-              class="btn btn-secondary"
-            >
-              Load Sample Prompt
-            </button>
-          </div>
-
-          <div
-            id="diagnostics-loading"
-            class="loading-skeleton"
-            aria-busy="true"
-            aria-label="Analyzing prompt"
-            hidden
-          >
-            <div class="skeleton-summary-row">
-              <div class="skeleton-block skeleton-tall"></div>
-              <div class="skeleton-block skeleton-tall"></div>
-              <div class="skeleton-block skeleton-tall"></div>
-            </div>
-            <div class="skeleton-bars">
-              <div class="skeleton-block skeleton-line"></div>
-              <div class="skeleton-block skeleton-line"></div>
-              <div class="skeleton-block skeleton-line"></div>
-              <div class="skeleton-block skeleton-line"></div>
-              <div class="skeleton-block skeleton-line"></div>
-            </div>
-            <div class="skeleton-block skeleton-paragraph"></div>
-          </div>
-
-          <div id="diagnostics-results" class="diagnostics-results" hidden>
-            <div class="summary-metrics">
-              <div class="metric-cell">
-                <span class="metric-label">Overall Score</span>
-                <div class="metric-value-row">
-                  <span id="overall-score-value" class="metric-number tabular">
-                    0
-                  </span>
-                  <span class="metric-denominator tabular">/ 100</span>
-                </div>
-              </div>
-
-              <div class="metric-cell">
-                <span class="metric-label">Grade</span>
-                <span id="grade-value" class="metric-grade tabular">—</span>
-              </div>
-
-              <div class="metric-cell">
-                <span class="metric-label">Ambiguity Risk</span>
-                <span id="risk-value" class="metric-risk">—</span>
-              </div>
-            </div>
-
-            <div class="subscores-block" aria-labelledby="subscores-heading">
-              <h3 id="subscores-heading" class="subsection-title">
-                Dimension Breakdown
-              </h3>
-              <div id="score-bars-container" class="score-bars-list"></div>
-            </div>
-
-            <div class="flaws-block" aria-labelledby="flaws-heading">
-              <h3 id="flaws-heading" class="subsection-title">
-                Detected Flaws
-              </h3>
-              <ol id="flaws-list" class="flaws-list"></ol>
-            </div>
-          </div>
-        </section>
-      </div>
-
+      <!-- Landing Hero + 5 Feature Jump Buttons -->
       <section
-        id="rewrites-section"
-        class="panel panel-full"
-        aria-labelledby="rewrites-heading"
+        id="hero-section"
+        class="hero-band"
+        aria-labelledby="hero-heading"
       >
-        <div class="rewrites-header">
-          <div>
-            <h2 id="rewrites-heading" class="panel-title">
-              Optimized Rewrites
-            </h2>
-            <p id="rewrite-strategy-desc" class="panel-meta">
-              Three tailored prompt strategies generated from your diagnostic audit.
-            </p>
-          </div>
-
-          <div
-            class="tab-list"
-            role="tablist"
-            aria-label="Prompt rewrite strategies"
-          >
-            <button
-              type="button"
-              role="tab"
-              id="tab-production"
-              class="tab-btn"
-              aria-selected="true"
-              aria-controls="rewrite-tabpanel"
-              data-strategy="production"
-            >
-              Production
-            </button>
-            <button
-              type="button"
-              role="tab"
-              id="tab-concise"
-              class="tab-btn"
-              aria-selected="false"
-              aria-controls="rewrite-tabpanel"
-              tabindex="-1"
-              data-strategy="concise"
-            >
-              Concise
-            </button>
-            <button
-              type="button"
-              role="tab"
-              id="tab-chainOfThought"
-              class="tab-btn"
-              aria-selected="false"
-              aria-controls="rewrite-tabpanel"
-              tabindex="-1"
-              data-strategy="chainOfThought"
-            >
-              Chain of Thought
-            </button>
-          </div>
-        </div>
-
-        <div id="rewrites-empty" class="empty-state empty-state-compact">
-          <p class="empty-copy">
-            Run an analysis above to generate Production, Concise, and Chain-of-Thought prompt rewrites with one-click Copy and Humanize controls.
+        <div class="hero-copy">
+          <p class="hero-team">
+            Built by The Architects &middot; PromptWars &times; AI VIBEATHON 2026
+          </p>
+          <h1 id="hero-heading" class="hero-title">
+            Grade, battle-test, humanize, and reverse-engineer every prompt.
+          </h1>
+          <p class="hero-subtitle">
+            One diagnostic workbench powered by Gemini—audit weak prompts on a 5-axis rubric, prove improvements side-by-side, measure before/after AI signals in your prose, extract prompts from images, and inspect text or visuals for AI cues.
           </p>
         </div>
 
-        <div
-          id="rewrite-tabpanel"
-          role="tabpanel"
-          aria-labelledby="tab-production"
-          class="rewrite-tabpanel"
-          hidden
-        >
-          <div class="rewrite-toolbar">
-            <div id="rewrite-metrics" class="rewrite-metrics tabular"></div>
-            <div class="rewrite-actions">
-              <button
-                type="button"
-                id="copy-rewrite-btn"
-                class="btn btn-secondary"
-              >
-                Copy
-              </button>
-              <button
-                type="button"
-                id="humanize-rewrite-btn"
-                class="btn btn-primary"
-              >
-                Humanize
-              </button>
-              <button
-                type="button"
-                id="use-rewrite-btn"
-                class="btn btn-ghost"
-              >
-                Load in Editor
-              </button>
-            </div>
+        <nav class="feature-jump-nav" aria-label="Jump to feature section">
+          <p class="field-label jump-nav-label">Jump directly to a tool</p>
+          <div class="jump-grid">
+            <button
+              type="button"
+              id="jump-grader-btn"
+              class="jump-btn"
+              data-jump-target="grader-section"
+              data-focus-target="prompt-input"
+            >
+              <span class="jump-index tabular">01</span>
+              <span class="jump-title">Prompt Grader</span>
+              <span class="jump-desc">5-axis scorecard, flaws, tips &amp; 3 rewrites</span>
+            </button>
+
+            <button
+              type="button"
+              id="jump-battle-btn"
+              class="jump-btn"
+              data-jump-target="battle-section"
+              data-focus-target="battle-original-input"
+            >
+              <span class="jump-index tabular">02</span>
+              <span class="jump-title">Before vs. After Battle</span>
+              <span class="jump-desc">Run original &amp; optimized prompts live in Gemini</span>
+            </button>
+
+            <button
+              type="button"
+              id="jump-humanizer-btn"
+              class="jump-btn"
+              data-jump-target="humanizer-section"
+              data-focus-target="humanizer-input"
+            >
+              <span class="jump-index tabular">03</span>
+              <span class="jump-title">Humanizer &amp; AI %</span>
+              <span class="jump-desc">Strip clichés with before/after AI vs. Human %</span>
+            </button>
+
+            <button
+              type="button"
+              id="jump-vision-btn"
+              class="jump-btn"
+              data-jump-target="vision-section"
+              data-focus-target="vision-dropzone"
+            >
+              <span class="jump-index tabular">04</span>
+              <span class="jump-title">Image &rarr; Prompt</span>
+              <span class="jump-desc">Reverse-engineer any image into a reusable prompt</span>
+            </button>
+
+            <button
+              type="button"
+              id="jump-detector-btn"
+              class="jump-btn"
+              data-jump-target="detector-section"
+              data-focus-target="detector-text-input"
+            >
+              <span class="jump-index tabular">05</span>
+              <span class="jump-title">AI Signal Detector</span>
+              <span class="jump-desc">Inspect text or images for AI vs. Human cues</span>
+            </button>
           </div>
+        </nav>
+      </section>
 
-          <pre id="rewrite-output" class="prompt-output" tabindex="0"></pre>
-
-          <div
-            id="placeholders-panel"
-            class="placeholders-panel"
-            aria-labelledby="placeholders-heading"
-            hidden
-          >
-            <div class="placeholders-header">
-              <div>
-                <h3 id="placeholders-heading" class="subsection-title">
-                  Fill In Your Details
-                </h3>
-                <p id="placeholders-meta" class="panel-meta">
-                  Replace the highlighted ( ) spaces below to personalize this prompt before copying.
-                </p>
-              </div>
-              <button
-                type="button"
-                id="reset-placeholders-btn"
-                class="btn btn-ghost"
-              >
-                Reset Blanks
-              </button>
-            </div>
-            <div id="placeholders-grid" class="placeholders-grid"></div>
-          </div>
-
-          <div
-            id="rewrite-tips-block"
-            class="rewrite-tips-block"
-            aria-labelledby="rewrite-tips-heading"
-            hidden
-          >
-            <h3 id="rewrite-tips-heading" class="subsection-title">
-              Improvement Tips
-            </h3>
-            <ul id="rewrite-tips-list" class="tips-list"></ul>
+      <!-- SECTION 01: PROMPT GRADER & OPTIMIZER -->
+      <section
+        id="grader-section"
+        class="feature-band"
+        aria-labelledby="grader-band-heading"
+      >
+        <div class="band-header">
+          <span class="band-index tabular">01</span>
+          <div class="band-heading-group">
+            <h2 id="grader-band-heading" class="band-title">
+              Prompt Grader &amp; Optimizer
+              <span class="jp-label" aria-hidden="true">PROMPT DOCTOR // プロンプト診断</span>
+            </h2>
+            <p class="band-subtitle">
+              Audit any prompt across Clarity, Role, Context, Formatting, and Safety, then customize clean improved prompts with interactive ( ) blanks.
+            </p>
           </div>
         </div>
 
-        <div
-          id="humanized-panel"
-          class="humanized-panel"
-          aria-labelledby="humanized-heading"
-          hidden
-        >
-          <div class="humanized-header">
-            <div>
-              <h3 id="humanized-heading" class="subsection-title">
-                Humanized Output
+        <div class="studio-grid">
+          <div class="panel" id="workspace-section">
+            <div class="panel-header">
+              <h3 id="workspace-heading" class="panel-title">Prompt Editor</h3>
+              <span class="panel-meta">5–3,000 characters</span>
+            </div>
+
+            <div class="presets-block">
+              <span class="field-label" id="presets-label">Demo Presets</span>
+              <div
+                class="preset-chips"
+                role="group"
+                aria-labelledby="presets-label"
+              >
+                <button
+                  type="button"
+                  class="preset-chip"
+                  data-preset="vagueBlog"
+                >
+                  Vague Blog Post
+                </button>
+                <button
+                  type="button"
+                  class="preset-chip"
+                  data-preset="codeReview"
+                >
+                  Code Review Agent
+                </button>
+                <button
+                  type="button"
+                  class="preset-chip"
+                  data-preset="pythonTutor"
+                >
+                  Teach Me Python
+                </button>
+                <button
+                  type="button"
+                  class="preset-chip"
+                  data-preset="sqlIncident"
+                >
+                  SQL Incident Analyst
+                </button>
+              </div>
+            </div>
+
+            <div class="editor-block" id="editor-block">
+              <div class="scanline" aria-hidden="true"></div>
+              <p
+                id="scan-status"
+                class="scan-status"
+                role="status"
+                aria-live="polite"
+                hidden
+              >
+                <span class="pulse-dot" aria-hidden="true"></span>
+                <span>
+                  Forging precision prompt...
+                  <span aria-hidden="true">(鍛造中)</span>
+                </span>
+              </p>
+              <div class="label-row">
+                <label for="prompt-input" class="field-label">
+                  Prompt to Grade &amp; Optimize
+                </label>
+                <div
+                  id="live-counters"
+                  class="live-counters"
+                  aria-live="polite"
+                >
+                  <span id="char-count" class="tabular">0 / 3,000 chars</span>
+                  <span class="meta-sep" aria-hidden="true">&middot;</span>
+                  <span id="token-count" class="tabular">~0 tokens</span>
+                </div>
+              </div>
+
+              <textarea
+                id="prompt-input"
+                class="prompt-textarea"
+                rows="10"
+                maxlength="3000"
+                placeholder="Paste a prompt to grade and optimize..."
+                aria-describedby="prompt-helper live-counters"
+              ></textarea>
+
+              <p id="prompt-helper" class="field-hint">
+                Shortcut: press Ctrl+Enter (or Cmd+Enter) inside the editor to run diagnostics.
+              </p>
+            </div>
+
+            <div class="action-bar">
+              <button
+                type="button"
+                id="analyze-btn"
+                class="btn btn-primary"
+              >
+                Analyze &amp; Optimize
+              </button>
+              <button
+                type="button"
+                id="paste-prompt-btn"
+                class="btn btn-secondary"
+              >
+                Paste
+              </button>
+              <button
+                type="button"
+                id="clear-prompt-btn"
+                class="btn btn-ghost"
+              >
+                Clear
+              </button>
+            </div>
+
+            <div
+              id="feedback-region"
+              class="feedback-region"
+              role="status"
+              aria-live="polite"
+              hidden
+            ></div>
+          </div>
+
+          <div class="panel" id="diagnostics-section">
+            <div class="panel-header">
+              <h3 id="diagnostics-heading" class="panel-title">
+                Diagnostic Scorecard
+                <span class="jp-label" aria-hidden="true">SCORECARD // 精度評価</span>
               </h3>
-              <p id="humanized-meta" class="panel-meta">
-                Natural phrasing &middot; robotic AI clichés removed
+              <span id="diagnostics-model-meta" class="panel-meta">
+                5-axis rubric
+              </span>
+            </div>
+
+            <div id="diagnostics-empty" class="empty-state">
+              <p class="empty-title">No diagnostic report yet</p>
+              <p class="empty-copy">
+                Paste a prompt on the left or pick a demo preset to score Clarity, Role, Context, Formatting, and Safety—and uncover ambiguity risks before running it.
+              </p>
+              <button
+                type="button"
+                id="load-first-preset-btn"
+                class="btn btn-secondary"
+              >
+                Load Sample Prompt
+              </button>
+            </div>
+
+            <div
+              id="diagnostics-loading"
+              class="loading-skeleton"
+              aria-busy="true"
+              aria-label="Analyzing prompt"
+              hidden
+            >
+              <div class="skeleton-summary-row">
+                <div class="skeleton-block skeleton-tall"></div>
+                <div class="skeleton-block skeleton-tall"></div>
+                <div class="skeleton-block skeleton-tall"></div>
+              </div>
+              <div class="skeleton-bars">
+                <div class="skeleton-block skeleton-line"></div>
+                <div class="skeleton-block skeleton-line"></div>
+                <div class="skeleton-block skeleton-line"></div>
+                <div class="skeleton-block skeleton-line"></div>
+                <div class="skeleton-block skeleton-line"></div>
+              </div>
+              <div class="skeleton-block skeleton-paragraph"></div>
+            </div>
+
+            <div id="diagnostics-results" class="diagnostics-results" hidden>
+              <div class="summary-metrics">
+                <div class="metric-cell">
+                  <span class="metric-label">Overall Score</span>
+                  <div class="metric-value-row">
+                    <span id="overall-score-value" class="metric-number tabular">
+                      0
+                    </span>
+                    <span class="metric-denominator tabular">/ 100</span>
+                  </div>
+                </div>
+
+                <div class="metric-cell">
+                  <span class="metric-label">Grade</span>
+                  <span id="grade-value" class="metric-grade tabular">&mdash;</span>
+                </div>
+
+                <div class="metric-cell">
+                  <span class="metric-label">Ambiguity Risk</span>
+                  <span id="risk-value" class="metric-risk">&mdash;</span>
+                </div>
+              </div>
+
+              <div class="subscores-block" aria-labelledby="subscores-heading">
+                <h4 id="subscores-heading" class="subsection-title">
+                  Dimension Breakdown
+                </h4>
+                <div id="score-bars-container" class="score-bars-list"></div>
+              </div>
+
+              <div class="flaws-block" aria-labelledby="flaws-heading">
+                <h4 id="flaws-heading" class="subsection-title">
+                  Detected Flaws
+                </h4>
+                <ol id="flaws-list" class="flaws-list"></ol>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="rewrites-section" class="panel panel-full">
+          <div class="rewrites-header">
+            <div>
+              <h3 id="rewrites-heading" class="panel-title">
+                Optimized Rewrites
+                <span class="jp-label" aria-hidden="true">OPTIMIZER // 最適化</span>
+              </h3>
+              <p id="rewrite-strategy-desc" class="panel-meta">
+                Three clean prompt strategies with ( ) fill-in-the-blank customization and tips.
+              </p>
+            </div>
+
+            <div
+              class="tab-list"
+              role="tablist"
+              aria-label="Prompt rewrite strategies"
+            >
+              <button
+                type="button"
+                role="tab"
+                id="tab-production"
+                class="tab-btn rewrite-tab-btn"
+                aria-selected="true"
+                aria-controls="rewrite-tabpanel"
+                data-strategy="production"
+              >
+                <span class="tab-craft">Katana</span>
+                <span class="tab-jp" aria-hidden="true">(刀)</span>
+                <span class="tab-sep" aria-hidden="true">&middot;</span>
+                <span class="tab-role">Production</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-concise"
+                class="tab-btn rewrite-tab-btn"
+                aria-selected="false"
+                aria-controls="rewrite-tabpanel"
+                tabindex="-1"
+                data-strategy="concise"
+              >
+                <span class="tab-craft">Haiku</span>
+                <span class="tab-jp" aria-hidden="true">(俳句)</span>
+                <span class="tab-sep" aria-hidden="true">&middot;</span>
+                <span class="tab-role">Concise</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-chainOfThought"
+                class="tab-btn rewrite-tab-btn"
+                aria-selected="false"
+                aria-controls="rewrite-tabpanel"
+                tabindex="-1"
+                data-strategy="chainOfThought"
+              >
+                <span class="tab-craft">Sensei</span>
+                <span class="tab-jp" aria-hidden="true">(先生)</span>
+                <span class="tab-sep" aria-hidden="true">&middot;</span>
+                <span class="tab-role">Chain-of-Thought</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="rewrites-empty" class="empty-state empty-state-compact">
+            <p class="empty-copy">
+              Run an analysis above to generate Production, Concise, and Chain-of-Thought prompts—then battle-test them live in Section 02 or send them to the Humanizer in Section 03.
+            </p>
+          </div>
+
+          <div
+            id="rewrite-tabpanel"
+            role="tabpanel"
+            aria-labelledby="tab-production"
+            class="rewrite-tabpanel"
+            hidden
+          >
+            <div class="rewrite-toolbar">
+              <div id="rewrite-metrics" class="rewrite-metrics tabular"></div>
+              <div class="rewrite-actions">
+                <button
+                  type="button"
+                  id="copy-rewrite-btn"
+                  class="btn btn-secondary"
+                >
+                  Copy
+                </button>
+                <button
+                  type="button"
+                  id="battle-rewrite-btn"
+                  class="btn btn-primary"
+                >
+                  Battle This Rewrite
+                </button>
+                <button
+                  type="button"
+                  id="send-to-humanizer-btn"
+                  class="btn btn-secondary"
+                >
+                  Send to Humanizer
+                </button>
+                <button
+                  type="button"
+                  id="use-rewrite-btn"
+                  class="btn btn-ghost"
+                >
+                  Load in Editor
+                </button>
+              </div>
+            </div>
+
+            <pre id="rewrite-output" class="prompt-output" tabindex="0"></pre>
+
+            <div
+              id="placeholders-panel"
+              class="placeholders-panel"
+              aria-labelledby="placeholders-heading"
+              hidden
+            >
+              <div class="placeholders-header">
+                <div>
+                  <h4 id="placeholders-heading" class="subsection-title">
+                    Fill In Your Details
+                  </h4>
+                  <p id="placeholders-meta" class="panel-meta">
+                    Replace the highlighted ( ) spaces below to personalize this prompt before copying or battle-testing.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  id="reset-placeholders-btn"
+                  class="btn btn-ghost"
+                >
+                  Reset Blanks
+                </button>
+              </div>
+              <div id="placeholders-grid" class="placeholders-grid"></div>
+            </div>
+
+            <div
+              id="rewrite-tips-block"
+              class="rewrite-tips-block"
+              aria-labelledby="rewrite-tips-heading"
+              hidden
+            >
+              <h4 id="rewrite-tips-heading" class="subsection-title">
+                Improvement Tips
+              </h4>
+              <ul id="rewrite-tips-list" class="tips-list"></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 02: BEFORE VS AFTER PROMPT BATTLE -->
+      <section
+        id="battle-section"
+        class="feature-band"
+        aria-labelledby="battle-band-heading"
+      >
+        <div class="band-header">
+          <span class="band-index tabular">02</span>
+          <div class="band-heading-group">
+            <h2 id="battle-band-heading" class="band-title">
+              Before vs. After Prompt Battle
+              <span class="jp-label" aria-hidden="true">BATTLE // 対決</span>
+            </h2>
+            <p class="band-subtitle">
+              Run your original weak prompt and the improved rewrite side-by-side in Gemini to prove the efficiency gain with real outputs.
+            </p>
+          </div>
+        </div>
+
+        <div class="panel panel-full">
+          <div class="panel-header panel-header-wrap">
+            <div>
+              <h3 class="panel-title">Live Gemini Comparison</h3>
+              <p class="panel-meta">
+                Both prompts run in parallel on the same model so you can compare response clarity, structure, and usefulness directly.
               </p>
             </div>
             <div class="rewrite-actions">
               <button
                 type="button"
-                id="copy-humanized-btn"
+                id="battle-sync-btn"
                 class="btn btn-secondary"
               >
-                Copy Humanized
+                Sync from Grader
               </button>
               <button
                 type="button"
-                id="use-humanized-btn"
+                id="battle-sample-btn"
                 class="btn btn-ghost"
               >
-                Use in Editor
-              </button>
-              <button
-                type="button"
-                id="dismiss-humanized-btn"
-                class="btn btn-ghost"
-              >
-                Dismiss
+                Load Sample Battle
               </button>
             </div>
           </div>
 
-          <pre id="humanized-output" class="prompt-output" tabindex="0"></pre>
+          <div class="two-col-grid">
+            <div class="editor-block">
+              <div class="label-row">
+                <label for="battle-original-input" class="field-label">
+                  Before (Original Prompt)
+                </label>
+                <span id="battle-original-meta" class="panel-meta tabular">
+                  0 chars
+                </span>
+              </div>
+              <textarea
+                id="battle-original-input"
+                class="prompt-textarea prompt-textarea-compact"
+                rows="6"
+                maxlength="3000"
+                placeholder="Enter the original weak prompt..."
+              ></textarea>
+            </div>
+
+            <div class="editor-block">
+              <div class="label-row">
+                <label for="battle-improved-input" class="field-label">
+                  After (Improved Prompt)
+                </label>
+                <span id="battle-improved-meta" class="panel-meta tabular">
+                  0 chars
+                </span>
+              </div>
+              <textarea
+                id="battle-improved-input"
+                class="prompt-textarea prompt-textarea-compact"
+                rows="6"
+                maxlength="3000"
+                placeholder="Enter the optimized rewrite (or click Sync from Grader)..."
+              ></textarea>
+            </div>
+          </div>
+
+          <div class="action-bar">
+            <button
+              type="button"
+              id="run-battle-btn"
+              class="btn btn-primary"
+            >
+              Run Live Battle
+            </button>
+            <button
+              type="button"
+              id="clear-battle-btn"
+              class="btn btn-ghost"
+            >
+              Clear Battle
+            </button>
+          </div>
+
+          <div
+            id="battle-feedback"
+            class="feedback-region"
+            role="status"
+            aria-live="polite"
+            hidden
+          ></div>
+
+          <div id="battle-empty" class="empty-state empty-state-compact">
+            <p class="empty-copy">
+              Load a sample battle or sync from your latest Prompt Grader run, then click Run Live Battle to inspect both Gemini outputs side-by-side.
+            </p>
+          </div>
+
+          <div
+            id="battle-loading"
+            class="loading-skeleton"
+            aria-busy="true"
+            aria-label="Running side-by-side prompt battle"
+            hidden
+          >
+            <div class="skeleton-block skeleton-line"></div>
+            <div class="two-col-grid">
+              <div class="skeleton-block skeleton-paragraph"></div>
+              <div class="skeleton-block skeleton-paragraph"></div>
+            </div>
+          </div>
+
+          <div id="battle-results" class="battle-results" hidden>
+            <div class="verdict-strip">
+              <div class="verdict-top">
+                <span id="battle-winner-label" class="verdict-title">
+                  Improved Prompt Wins
+                </span>
+                <p id="battle-headline" class="verdict-headline"></p>
+              </div>
+              <ul id="battle-improvements-list" class="tips-list"></ul>
+            </div>
+
+            <div class="two-col-grid">
+              <div class="output-column">
+                <div class="output-column-header">
+                  <div>
+                    <h4 class="subsection-title">Before Output</h4>
+                    <span id="battle-original-stats" class="panel-meta tabular"></span>
+                  </div>
+                  <button
+                    type="button"
+                    id="copy-battle-original-btn"
+                    class="btn btn-ghost btn-sm"
+                  >
+                    Copy
+                  </button>
+                </div>
+                <pre
+                  id="battle-original-output"
+                  class="prompt-output output-tall"
+                  tabindex="0"
+                ></pre>
+              </div>
+
+              <div class="output-column">
+                <div class="output-column-header">
+                  <div>
+                    <h4 class="subsection-title">After Output</h4>
+                    <span id="battle-improved-stats" class="panel-meta tabular"></span>
+                  </div>
+                  <button
+                    type="button"
+                    id="copy-battle-improved-btn"
+                    class="btn btn-ghost btn-sm"
+                  >
+                    Copy
+                  </button>
+                </div>
+                <pre
+                  id="battle-improved-output"
+                  class="prompt-output output-tall"
+                  tabindex="0"
+                ></pre>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
+      <!-- SECTION 03: HUMANIZER WITH BEFORE/AFTER AI % METER -->
+      <section
+        id="humanizer-section"
+        class="feature-band"
+        aria-labelledby="humanizer-band-heading"
+      >
+        <div class="band-header">
+          <span class="band-index tabular">03</span>
+          <div class="band-heading-group">
+            <h2 id="humanizer-band-heading" class="band-title">
+              Humanizer &amp; AI % Meter
+              <span class="jp-label" aria-hidden="true">HUMANIZER // 自然化</span>
+            </h2>
+            <p class="band-subtitle">
+              Strip stiff AI clichés into natural human prose while comparing estimated Before vs. After AI % and Human % scores.
+            </p>
+          </div>
+        </div>
+
+        <div class="studio-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <h3 class="panel-title">Draft Input</h3>
+              <span class="panel-meta">5–3,000 characters</span>
+            </div>
+
+            <div class="editor-block">
+              <div class="label-row">
+                <label for="humanizer-input" class="field-label">
+                  Robotic or AI-Sounding Text
+                </label>
+                <div class="live-counters" aria-live="polite">
+                  <span id="humanizer-char-count" class="tabular">
+                    0 / 3,000 chars
+                  </span>
+                  <span class="meta-sep" aria-hidden="true">&middot;</span>
+                  <span id="humanizer-token-count" class="tabular">
+                    ~0 tokens
+                  </span>
+                </div>
+              </div>
+
+              <textarea
+                id="humanizer-input"
+                class="prompt-textarea"
+                rows="10"
+                maxlength="3000"
+                placeholder="Paste stiff AI text here to rewrite naturally and see Before vs. After AI % / Human %..."
+              ></textarea>
+            </div>
+
+            <div class="action-bar">
+              <button
+                type="button"
+                id="humanize-run-btn"
+                class="btn btn-primary"
+              >
+                Humanize &amp; Measure %
+              </button>
+              <button
+                type="button"
+                id="humanizer-paste-btn"
+                class="btn btn-secondary"
+              >
+                Paste
+              </button>
+              <button
+                type="button"
+                id="humanizer-sample-btn"
+                class="btn btn-secondary"
+              >
+                Load Robotic Sample
+              </button>
+              <button
+                type="button"
+                id="humanizer-clear-btn"
+                class="btn btn-ghost"
+              >
+                Clear
+              </button>
+            </div>
+
+            <div
+              id="humanizer-feedback"
+              class="feedback-region"
+              role="status"
+              aria-live="polite"
+              hidden
+            ></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3 class="panel-title">Humanized Result &amp; Split Meter</h3>
+              <span id="humanizer-result-meta" class="panel-meta">
+                Before vs. After %
+              </span>
+            </div>
+
+            <div id="humanizer-empty" class="empty-state">
+              <p class="empty-title">No humanized output yet</p>
+              <p class="empty-copy">
+                Paste AI-sounding text on the left or load the robotic sample to strip clichés and compare Before vs. After AI % and Human % readings.
+              </p>
+            </div>
+
+            <div
+              id="humanizer-loading"
+              class="loading-skeleton"
+              aria-busy="true"
+              aria-label="Humanizing draft text"
+              hidden
+            >
+              <div class="skeleton-block skeleton-line"></div>
+              <div class="skeleton-block skeleton-line"></div>
+              <div class="skeleton-block skeleton-paragraph"></div>
+            </div>
+
+            <div id="humanizer-results" class="results-stack" hidden>
+              <div class="meters-block">
+                <div class="meter-row">
+                  <div class="meter-label-line">
+                    <span class="score-bar-name">Before Humanizing</span>
+                    <span id="humanizer-before-numbers" class="tabular meter-numbers">
+                      0% AI &middot; 100% Human
+                    </span>
+                  </div>
+                  <div
+                    id="humanizer-before-bar"
+                    class="split-track"
+                    role="progressbar"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    aria-valuenow="0"
+                    aria-label="Before humanizing AI percentage"
+                  >
+                    <div id="humanizer-before-ai" class="split-fill-ai"></div>
+                    <div id="humanizer-before-human" class="split-fill-human"></div>
+                  </div>
+                </div>
+
+                <div class="meter-row">
+                  <div class="meter-label-line">
+                    <span class="score-bar-name">After Humanizing</span>
+                    <span id="humanizer-after-numbers" class="tabular meter-numbers">
+                      0% AI &middot; 100% Human
+                    </span>
+                  </div>
+                  <div
+                    id="humanizer-after-bar"
+                    class="split-track"
+                    role="progressbar"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    aria-valuenow="0"
+                    aria-label="After humanizing AI percentage"
+                  >
+                    <div id="humanizer-after-ai" class="split-fill-ai"></div>
+                    <div id="humanizer-after-human" class="split-fill-human"></div>
+                  </div>
+                </div>
+
+                <p id="humanizer-delta-note" class="meter-delta-note tabular"></p>
+              </div>
+
+              <div id="humanizer-cliches-block" class="inline-detail-block" hidden>
+                <span class="field-label">Clichés Stripped</span>
+                <p id="humanizer-cliches-text" class="cliches-text"></p>
+              </div>
+
+              <div class="output-column">
+                <div class="output-column-header">
+                  <h4 class="subsection-title">Natural Rewrite</h4>
+                  <div class="rewrite-actions">
+                    <button
+                      type="button"
+                      id="copy-humanized-btn"
+                      class="btn btn-secondary btn-sm"
+                    >
+                      Copy
+                    </button>
+                    <button
+                      type="button"
+                      id="use-humanized-btn"
+                      class="btn btn-ghost btn-sm"
+                    >
+                      Load in Grader
+                    </button>
+                  </div>
+                </div>
+                <pre
+                  id="humanized-output"
+                  class="prompt-output"
+                  tabindex="0"
+                ></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 04: IMAGE -> PROMPT (REVERSE PROMPT ENGINEERING) -->
+      <section
+        id="vision-section"
+        class="feature-band"
+        aria-labelledby="vision-band-heading"
+      >
+        <div class="band-header">
+          <span class="band-index tabular">04</span>
+          <div class="band-heading-group">
+            <h2 id="vision-band-heading" class="band-title">
+              Image &rarr; Prompt Studio
+              <span class="jp-label" aria-hidden="true">VISION // 視覚</span>
+            </h2>
+            <p class="band-subtitle">
+              Upload any reference image to reverse-engineer a detailed image generation prompt, an editable ( ) template, and a 5-part visual breakdown.
+            </p>
+          </div>
+        </div>
+
+        <div class="studio-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <h3 class="panel-title">Reference Image</h3>
+              <span class="panel-meta">PNG, JPEG, or WebP &middot; Max 4 MB</span>
+            </div>
+
+            <label for="vision-file-input" class="sr-only">
+              Upload a reference image (PNG, JPEG, or WebP)
+            </label>
+            <input
+              type="file"
+              id="vision-file-input"
+              class="sr-only"
+              accept="image/png,image/jpeg,image/webp"
+            />
+
+            <div
+              id="vision-dropzone"
+              class="upload-dropzone"
+              role="button"
+              tabindex="0"
+              aria-label="Upload an image to reverse-engineer into a prompt. Click or drop a PNG, JPEG, or WebP file."
+            >
+              <div id="vision-dropzone-empty" class="dropzone-placeholder">
+                <p class="dropzone-title">Drop an image here or click to browse</p>
+                <p class="dropzone-hint">
+                  Supports PNG, JPG, and WebP up to 4 MB. Images are analyzed on demand and never stored.
+                </p>
+              </div>
+
+              <div id="vision-preview-wrap" class="preview-wrap" hidden>
+                <img
+                  id="vision-preview-img"
+                  class="preview-image"
+                  alt="Uploaded reference image preview"
+                />
+                <p id="vision-file-meta" class="preview-meta tabular"></p>
+              </div>
+            </div>
+
+            <div class="action-bar">
+              <button
+                type="button"
+                id="vision-run-btn"
+                class="btn btn-primary"
+                disabled
+              >
+                Reverse-Engineer Prompt
+              </button>
+              <button
+                type="button"
+                id="vision-choose-btn"
+                class="btn btn-secondary"
+              >
+                Choose Image
+              </button>
+              <button
+                type="button"
+                id="vision-clear-btn"
+                class="btn btn-ghost"
+                disabled
+              >
+                Clear Image
+              </button>
+            </div>
+
+            <div
+              id="vision-feedback"
+              class="feedback-region"
+              role="status"
+              aria-live="polite"
+              hidden
+            ></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header panel-header-wrap">
+              <h3 class="panel-title">Extracted Image Prompt</h3>
+              <div
+                class="tab-list"
+                role="tablist"
+                aria-label="Extracted prompt format"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  id="vision-tab-detailed"
+                  class="tab-btn vision-tab-btn"
+                  aria-selected="true"
+                  aria-controls="vision-tabpanel"
+                  data-vision-mode="detailed"
+                >
+                  Detailed Prompt
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  id="vision-tab-template"
+                  class="tab-btn vision-tab-btn"
+                  aria-selected="false"
+                  aria-controls="vision-tabpanel"
+                  tabindex="-1"
+                  data-vision-mode="template"
+                >
+                  Editable ( ) Template
+                </button>
+              </div>
+            </div>
+
+            <div id="vision-empty" class="empty-state">
+              <p class="empty-title">No image analyzed yet</p>
+              <p class="empty-copy">
+                Upload a photo, illustration, or UI concept on the left to extract a ready-to-paste generation prompt, customizable ( ) template, lighting/style breakdown, and remix tips.
+              </p>
+            </div>
+
+            <div
+              id="vision-loading"
+              class="loading-skeleton"
+              aria-busy="true"
+              aria-label="Reverse-engineering image prompt"
+              hidden
+            >
+              <div class="skeleton-block skeleton-paragraph"></div>
+              <div class="skeleton-block skeleton-line"></div>
+              <div class="skeleton-block skeleton-line"></div>
+              <div class="skeleton-block skeleton-line"></div>
+            </div>
+
+            <div
+              id="vision-tabpanel"
+              role="tabpanel"
+              aria-labelledby="vision-tab-detailed"
+              class="results-stack"
+              hidden
+            >
+              <div class="rewrite-toolbar">
+                <span id="vision-mode-note" class="panel-meta">
+                  Full recreation prompt
+                </span>
+                <div class="rewrite-actions">
+                  <button
+                    type="button"
+                    id="copy-vision-btn"
+                    class="btn btn-secondary btn-sm"
+                  >
+                    Copy Prompt
+                  </button>
+                  <button
+                    type="button"
+                    id="grade-vision-btn"
+                    class="btn btn-primary btn-sm"
+                  >
+                    Grade This Prompt
+                  </button>
+                  <button
+                    type="button"
+                    id="detect-vision-btn"
+                    class="btn btn-ghost btn-sm"
+                  >
+                    Inspect in Detector
+                  </button>
+                </div>
+              </div>
+
+              <pre id="vision-output" class="prompt-output" tabindex="0"></pre>
+
+              <div class="breakdown-block">
+                <h4 class="subsection-title">Visual Breakdown</h4>
+                <dl id="vision-breakdown-list" class="breakdown-list"></dl>
+              </div>
+
+              <div id="vision-tips-block" class="rewrite-tips-block" hidden>
+                <h4 class="subsection-title">Remix Tips</h4>
+                <ul id="vision-tips-list" class="tips-list"></ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 05: AI SIGNAL DETECTOR (TEXT & IMAGE) -->
+      <section
+        id="detector-section"
+        class="feature-band"
+        aria-labelledby="detector-band-heading"
+      >
+        <div class="band-header band-header-split">
+          <div class="band-header-left">
+            <span class="band-index tabular">05</span>
+            <div class="band-heading-group">
+              <h2 id="detector-band-heading" class="band-title">
+                AI Signal Detector
+                <span class="jp-label" aria-hidden="true">DETECTOR // 検出</span>
+              </h2>
+              <p class="band-subtitle">
+                Inspect pasted text or an uploaded image for AI-generation cues and get an estimated AI % vs. Human % breakdown with observed signals.
+              </p>
+            </div>
+          </div>
+
+          <div
+            class="tab-list"
+            role="tablist"
+            aria-label="AI detector input mode"
+          >
+            <button
+              type="button"
+              role="tab"
+              id="detector-tab-text"
+              class="tab-btn detector-tab-btn"
+              aria-selected="true"
+              aria-controls="detector-text-pane"
+              data-detect-mode="text"
+            >
+              Detect Text
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="detector-tab-image"
+              class="tab-btn detector-tab-btn"
+              aria-selected="false"
+              aria-controls="detector-image-pane"
+              tabindex="-1"
+              data-detect-mode="image"
+            >
+              Detect Image
+            </button>
+          </div>
+        </div>
+
+        <div class="studio-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <h3 id="detector-input-heading" class="panel-title">
+                Text to Inspect
+              </h3>
+              <span id="detector-input-meta" class="panel-meta">
+                5–3,000 characters
+              </span>
+            </div>
+
+            <!-- Text Mode Input -->
+            <div
+              id="detector-text-pane"
+              role="tabpanel"
+              aria-labelledby="detector-tab-text"
+              class="detector-pane"
+            >
+              <div class="editor-block">
+                <div class="label-row">
+                  <label for="detector-text-input" class="field-label">
+                    Passage to Analyze
+                  </label>
+                  <span id="detector-char-count" class="panel-meta tabular">
+                    0 / 3,000 chars
+                  </span>
+                </div>
+                <textarea
+                  id="detector-text-input"
+                  class="prompt-textarea"
+                  rows="9"
+                  maxlength="3000"
+                  placeholder="Paste an essay, email, post, or paragraph to estimate AI vs. Human writing signals..."
+                ></textarea>
+              </div>
+
+              <div class="action-bar">
+                <button
+                  type="button"
+                  id="detector-run-text-btn"
+                  class="btn btn-primary"
+                >
+                  Run Text Detection
+                </button>
+                <button
+                  type="button"
+                  id="detector-paste-btn"
+                  class="btn btn-secondary"
+                >
+                  Paste
+                </button>
+                <button
+                  type="button"
+                  id="detector-sample-ai-btn"
+                  class="btn btn-ghost"
+                >
+                  AI Sample
+                </button>
+                <button
+                  type="button"
+                  id="detector-sample-human-btn"
+                  class="btn btn-ghost"
+                >
+                  Human Sample
+                </button>
+                <button
+                  type="button"
+                  id="detector-clear-text-btn"
+                  class="btn btn-ghost"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+
+            <!-- Image Mode Input -->
+            <div
+              id="detector-image-pane"
+              role="tabpanel"
+              aria-labelledby="detector-tab-image"
+              class="detector-pane"
+              hidden
+            >
+              <label for="detector-file-input" class="sr-only">
+                Upload an image to inspect for AI signals (PNG, JPEG, or WebP)
+              </label>
+              <input
+                type="file"
+                id="detector-file-input"
+                class="sr-only"
+                accept="image/png,image/jpeg,image/webp"
+              />
+
+              <div
+                id="detector-dropzone"
+                class="upload-dropzone"
+                role="button"
+                tabindex="0"
+                aria-label="Upload an image to inspect for AI generation signals. Click or drop a PNG, JPEG, or WebP file."
+              >
+                <div id="detector-dropzone-empty" class="dropzone-placeholder">
+                  <p class="dropzone-title">Drop an image here or click to browse</p>
+                  <p class="dropzone-hint">
+                    Supports PNG, JPG, and WebP up to 4 MB. Checks lighting, textures, artifacts, and optical consistency.
+                  </p>
+                </div>
+
+                <div id="detector-preview-wrap" class="preview-wrap" hidden>
+                  <img
+                    id="detector-preview-img"
+                    class="preview-image"
+                    alt="Uploaded image for AI signal inspection"
+                  />
+                  <p id="detector-file-meta" class="preview-meta tabular"></p>
+                </div>
+              </div>
+
+              <div class="action-bar">
+                <button
+                  type="button"
+                  id="detector-run-image-btn"
+                  class="btn btn-primary"
+                  disabled
+                >
+                  Run Image Detection
+                </button>
+                <button
+                  type="button"
+                  id="detector-choose-image-btn"
+                  class="btn btn-secondary"
+                >
+                  Choose Image
+                </button>
+                <button
+                  type="button"
+                  id="detector-reuse-vision-btn"
+                  class="btn btn-ghost"
+                  hidden
+                >
+                  Use Image from Studio
+                </button>
+                <button
+                  type="button"
+                  id="detector-clear-image-btn"
+                  class="btn btn-ghost"
+                  disabled
+                >
+                  Clear Image
+                </button>
+              </div>
+            </div>
+
+            <div
+              id="detector-feedback"
+              class="feedback-region"
+              role="status"
+              aria-live="polite"
+              hidden
+            ></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3 class="panel-title">Detection Report</h3>
+              <span id="detector-result-mode" class="panel-meta">
+                Stylistic &amp; visual estimate
+              </span>
+            </div>
+
+            <div id="detector-empty" class="empty-state">
+              <p class="empty-title">No detection report yet</p>
+              <p class="empty-copy">
+                Switch between Detect Text and Detect Image on the left to inspect stylistic clichés or visual artifacts and see an estimated AI % vs. Human % split.
+              </p>
+            </div>
+
+            <div
+              id="detector-loading"
+              class="loading-skeleton"
+              aria-busy="true"
+              aria-label="Inspecting for AI signals"
+              hidden
+            >
+              <div class="skeleton-summary-row">
+                <div class="skeleton-block skeleton-tall"></div>
+                <div class="skeleton-block skeleton-tall"></div>
+                <div class="skeleton-block skeleton-tall"></div>
+              </div>
+              <div class="skeleton-block skeleton-line"></div>
+              <div class="skeleton-block skeleton-paragraph"></div>
+            </div>
+
+            <div id="detector-results" class="results-stack" hidden>
+              <div class="summary-metrics">
+                <div class="metric-cell">
+                  <span class="metric-label">AI Signal</span>
+                  <span id="detector-ai-percent" class="metric-number tabular">
+                    0%
+                  </span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">Human Signal</span>
+                  <span id="detector-human-percent" class="metric-number tabular">
+                    0%
+                  </span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">Verdict</span>
+                  <span id="detector-verdict" class="metric-risk">&mdash;</span>
+                  <span id="detector-confidence" class="panel-meta"></span>
+                </div>
+              </div>
+
+              <div class="meter-row">
+                <div class="meter-label-line">
+                  <span class="score-bar-name">AI vs. Human Split</span>
+                  <span id="detector-split-label" class="tabular meter-numbers">
+                    0% AI &middot; 100% Human
+                  </span>
+                </div>
+                <div
+                  id="detector-split-bar"
+                  class="split-track split-track-lg"
+                  role="progressbar"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow="0"
+                  aria-label="Estimated AI signal percentage"
+                >
+                  <div id="detector-fill-ai" class="split-fill-ai"></div>
+                  <div id="detector-fill-human" class="split-fill-human"></div>
+                </div>
+              </div>
+
+              <p id="detector-summary" class="detector-summary"></p>
+
+              <div class="flaws-block">
+                <h4 class="subsection-title">Observed Signals</h4>
+                <ul id="detector-signals-list" class="tips-list"></ul>
+              </div>
+
+              <p id="detector-disclaimer" class="disclaimer-note"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 06: SAVED ANALYSIS HISTORY -->
       <section
         id="history-section"
-        class="panel panel-full"
+        class="feature-band"
         aria-labelledby="history-heading"
       >
-        <div class="panel-header">
-          <div class="history-title-group">
-            <h2 id="history-heading" class="panel-title">Analysis History</h2>
-            <span id="history-count" class="panel-meta tabular">0 saved</span>
+        <div class="panel panel-full">
+          <div class="panel-header">
+            <div class="history-title-group">
+              <h2 id="history-heading" class="panel-title">Analysis History</h2>
+              <span id="history-count" class="panel-meta tabular">0 saved</span>
+            </div>
+            <button
+              type="button"
+              id="clear-history-btn"
+              class="btn btn-ghost"
+              disabled
+            >
+              Clear History
+            </button>
           </div>
-          <button
-            type="button"
-            id="clear-history-btn"
-            class="btn btn-ghost"
-            disabled
-          >
-            Clear History
-          </button>
-        </div>
 
-        <div id="history-empty" class="empty-state empty-state-compact">
-          <p class="empty-copy">
-            Completed analyses are stored locally in your browser so you can revisit scores, flaws, and rewrites at any time.
-          </p>
-        </div>
+          <div id="history-empty" class="empty-state empty-state-compact">
+            <p class="empty-copy">
+              Completed Prompt Grader runs are stored locally in your browser so you can revisit scores, flaws, tips, and rewrites anytime.
+            </p>
+          </div>
 
-        <ul id="history-list" class="history-list" hidden></ul>
+          <ul id="history-list" class="history-list" hidden></ul>
+        </div>
       </section>
     </main>
 
     <footer class="site-footer">
       <div class="footer-inner">
-        <span>PromptDoctor by The Architects &middot; AI Prompt Grader, Optimizer &amp; Humanizer</span>
+        <span>
+          PromptDoctor by The Architects &middot; Prompt Grader, Battle, Humanizer, Vision &amp; Detector
+        </span>
         <span>Server-side Gemini proxy &middot; Local browser history</span>
       </div>
     </footer>
@@ -498,6 +1550,7 @@
       aria-live="polite"
       aria-atomic="true"
     ></div>
+    <div id="toast-region" class="toast-region" aria-hidden="true"></div>
 
     <script type="module" src="/app.js"></script>
   </body>
